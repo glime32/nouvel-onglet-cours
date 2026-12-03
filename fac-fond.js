@@ -252,7 +252,7 @@ async function rafraichir(forcee = false, reessai = false) {
     if (forcee || Date.now() - vuMoodle < RECENT) bilan.moodle = await moodle(forcee);
     if (forcee || Date.now() - vuProse < RECENT) bilan.prose = await prose(forcee);
     await chrome.storage.local.set({ facBilan: { ...bilan, quand: Date.now() } });
-    if (CONNECTEE.includes(bilan.moodle)) pdfsDuJour();
+    if (CONNECTEE.includes(bilan.moodle)) pdfsDuJour().catch(() => {}).then(verifMoodleDuJour);
     // au réveil, le Wi-Fi n'est souvent pas encore là : un seul nouvel essai 30 s plus tard
     if (!reessai && Object.values(bilan).includes("injoignable")) chrome.alarms.create("fac-reessai", { delayInMinutes: 0.5 });
   } finally {

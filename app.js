@@ -172,9 +172,10 @@
       if (seance) {
         f.append(swatch({ kicker: `Bloc ${seance.bloc} sur ${seance.blocs}`, titre: "Arrêter" }, "bleu", icon("i-star"), "swatch--big", nbRaccourcis + 2, arreter));
       }
+      (C.centre || []).forEach((x, i) => f.append(swatch(x, i % 2 ? "violet" : "bleu", icon("i-star"), "swatch--big", nbRaccourcis + 3 + i)));
       const n = f.childElementCount;
       ul.classList.toggle("is-deux", n === 2);
-      ul.classList.toggle("is-trois", n === 3);
+      ul.classList.toggle("is-trois", n >= 3);
       ul.replaceChildren(f);
       ul.hidden = false;
       if (seance && !document.hidden) tic = setInterval(compte, 1000);

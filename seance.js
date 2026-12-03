@@ -8,17 +8,8 @@ const R = Object.assign({ travail: 25, pause: 5, blocs: 4, bloquer: [] }, C.revi
 const SUITE = R.site ? encodeURI(R.site) + "#/continuer" : null;
 const HOTE = "com.glime.revision";
 const REGLE = 1;
-const PAUSE = chrome.runtime.getURL("pause.html");
+const VOILE = "voile-seance";
 const MOTIFS = R.bloquer.map((d) => "*://*." + d + "/*");
-
-const bloque = (url) => {
-  try {
-    const h = new URL(url).hostname;
-    return R.bloquer.some((d) => h === d || h.endsWith("." + d));
-  } catch {
-    return false;
-  }
-};
 
 async function lire() {
   return (await chrome.storage.local.get("seance")).seance || null;
@@ -41,22 +32,41 @@ async function notifs(coupees, fin) {
   await chrome.storage.local.set({ calme: coupees });
 }
 
-async function sites(enPause) {
-  await chrome.declarativeNetRequest.updateDynamicRules({
-    removeRuleIds: [REGLE],
-    addRules: enPause && R.bloquer.length
-      ? [{ id: REGLE, priority: 1, action: { type: "block" }, condition: { requestDomains: R.bloquer, resourceTypes: ["main_frame"] } }]
-      : []
-  });
-  if (!enPause || !MOTIFS.length) return;
-  // Seuls les onglets visibles ou qui jouent du son : les autres restent en veille
-  // et sont mis en pause quand on les ouvre (voir onActivated plus bas).
-  const ouverts = await chrome.tabs.query({ url: MOTIFS });
-  for (const t of ouverts) if (t.active || t.audible) mettreEnPause(t.id, t.url);
+// Les sites en pause ne changent plus de page : voile.js les couvre sur place.
+// Il est inscrit sur ces sites et suit la séance tout seul ; ici, on coupe le son
+// des onglets et on met en pause les vidéos de tous leurs cadres.
+async function inscrireVoile() {
+  if (!MOTIFS.length) return;
+  const script = { id: VOILE, matches: MOTIFS, js: ["voile.js"], runAt: "document_start" };
+  const deja = await chrome.scripting.getRegisteredContentScripts({ ids: [VOILE] }).catch(() => []);
+  await (deja.length ? chrome.scripting.updateContentScripts([script]) : chrome.scripting.registerContentScripts([script])).catch(() => {});
 }
 
-function mettreEnPause(tabId, url) {
-  chrome.tabs.update(tabId, { url: PAUSE + "#" + encodeURIComponent(url) }).catch(() => {});
+function couvrir(tabId) {
+  chrome.tabs.update(tabId, { muted: true }).catch(() => {});
+  chrome.scripting.executeScript({
+    target: { tabId, allFrames: true },
+    func: () => document.querySelectorAll("video, audio").forEach((m) => m.pause())
+  }).catch(() => {});
+}
+
+async function sites(enPause) {
+  // ancienne règle (le site ne s'ouvrait plus du tout) : toujours retirée
+  await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds: [REGLE] });
+  if (!MOTIFS.length) return;
+  if (!enPause) {
+    for (const t of await chrome.tabs.query({ muted: true })) {
+      if (t.mutedInfo && t.mutedInfo.extensionId === chrome.runtime.id) chrome.tabs.update(t.id, { muted: false }).catch(() => {});
+    }
+    return;
+  }
+  // onglets ouverts avant cette version : le voile y est ajouté ; les onglets en
+  // veille ne sont pas réveillés, le voile arrive quand ils se rechargent
+  for (const t of await chrome.tabs.query({ url: MOTIFS })) {
+    if (t.discarded) continue;
+    chrome.scripting.executeScript({ target: { tabId: t.id }, files: ["voile.js"] }).catch(() => {});
+    couvrir(t.id);
+  }
 }
 
 async function appliquer(s) {
@@ -148,10 +158,14 @@ async function avancer() {
 chrome.alarms.onAlarm.addListener((a) => {
   if (a.name === "seance") avancer();
 });
-chrome.runtime.onStartup.addListener(avancer);
-chrome.runtime.onInstalled.addListener(avancer);
+chrome.runtime.onStartup.addListener(() => inscrireVoile().then(avancer));
+chrome.runtime.onInstalled.addListener(() => inscrireVoile().then(avancer));
 
 chrome.runtime.onMessage.addListener((m, sender, reponse) => {
+  if (m.type === "voile") {
+    if (sender.tab) couvrir(sender.tab.id);
+    return false;
+  }
   // « garder » : demandé depuis la page de pause, qui doit rester pour rendre son site
   const depuis = !m.garder && sender.tab ? sender.tab.id : null;
   const fait = () => reponse(true);
@@ -162,22 +176,3 @@ chrome.runtime.onMessage.addListener((m, sender, reponse) => {
   return true;
 });
 
-// Un site en pause ouvert pendant le travail : il bascule sur la page de pause.
-// Le filtre ne réveille la séance que pour ces sites-là.
-if (R.bloquer.length) {
-  chrome.webNavigation.onBeforeNavigate.addListener(
-    async (d) => {
-      if (d.frameId !== 0 || !bloque(d.url)) return;
-      const s = await lire();
-      if (s && s.phase === "travail" && Date.now() < s.fin) mettreEnPause(d.tabId, d.url);
-    },
-    { url: R.bloquer.flatMap((h) => [{ hostEquals: h }, { hostSuffix: "." + h }]) }
-  );
-
-  chrome.tabs.onActivated.addListener(async ({ tabId }) => {
-    const t = await chrome.tabs.get(tabId).catch(() => null);
-    if (!t || !bloque(t.url || t.pendingUrl)) return;
-    const s = await lire();
-    if (s && s.phase === "travail" && Date.now() < s.fin) mettreEnPause(tabId, t.url || t.pendingUrl);
-  });
-}
