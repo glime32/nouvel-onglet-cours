@@ -108,9 +108,14 @@
       if (!vus.has(propreUrl)) vus.set(propreUrl, DOSSIER + "/" + (sousDossier ? propre(sousDossier) + "/" : "") + nom);
     };
 
-    const [ressources, dossiers] = await Promise.all([page(`/course/resources.php?id=${coursId}`), page(`/mod/folder/index.php?id=${coursId}`).catch(() => null)]);
+    // les cours en tuiles ne montrent leurs activités que section par section
+    const vues = [document, await page(`/course/resources.php?id=${coursId}`)];
+    if (document.body.classList.contains("format-tiles")) {
+      for (let s = 1; s <= 15; s++) vues.push(await page(`/course/view.php?id=${coursId}&section=${s}`).catch(() => null));
+    }
+    const ids = (motif) => [...new Set(vues.filter(Boolean).flatMap((d) => [...d.querySelectorAll(`a[href*="${motif}"]`)].map((a) => new URL(a.getAttribute("href"), location.origin).searchParams.get("id"))))];
 
-    const cmids = [...new Set([...ressources.querySelectorAll('a[href*="/mod/resource/view.php?id="]')].map((a) => new URL(a.href).searchParams.get("id")))];
+    const cmids = ids("/mod/resource/view.php?id=");
     let fait = 0;
     etat.textContent = `Recherche des fichiers… 0 sur ${cmids.length}`;
     const lot = 4;
@@ -121,13 +126,11 @@
       etat.textContent = `Recherche des fichiers… ${fait} sur ${cmids.length}`;
     }
 
-    if (dossiers) {
-      const liens = [...dossiers.querySelectorAll('a[href*="/mod/folder/view.php?id="]')];
-      for (const a of liens) {
-        const doc = await page(a.getAttribute("href")).catch(() => null);
-        if (!doc) continue;
-        for (const f of doc.querySelectorAll('a[href*="/pluginfile.php/"][href*="/mod_folder/content/"]')) ajouter(f.href, a.textContent.trim());
-      }
+    for (const fid of ids("/mod/folder/view.php?id=")) {
+      const doc = await page(`/mod/folder/view.php?id=${fid}`).catch(() => null);
+      if (!doc) continue;
+      const nom = (doc.querySelector("#region-main h2, h2")?.textContent || "dossier-" + fid).trim();
+      for (const f of doc.querySelectorAll('a[href*="/pluginfile.php/"][href*="/mod_folder/content/"]')) ajouter(f.href, nom);
     }
 
     // Fichiers glissés directement dans les sections du cours

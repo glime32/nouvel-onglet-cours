@@ -97,7 +97,16 @@
     return g ? g.id : null;
   }
 
+  // jamais un onglet déjà rangé ailleurs : groupe Claude in Chrome (sinon Claude perd son onglet
+  // et ferme le groupe « youtube » en croyant fermer le sien, le 2/12), ou groupe à lui (cours…)
+  async function dansUnAutreGroupe(t) {
+    if (t.groupId == null || t.groupId < 0) return false;
+    const autre = await chrome.tabGroups.get(t.groupId).catch(() => null);
+    return !!autre && (autre.title || "").trim().toLowerCase() !== GROUPE;
+  }
+
   async function ranger(t, veille) {
+    if (await dansUnAutreGroupe(t)) return null;
     let g = await groupeYoutube(t.windowId);
     if (g == null) {
       g = await chrome.tabs.group({ tabIds: [t.id], createProperties: { windowId: t.windowId } });
