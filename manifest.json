@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Nouvel onglet : mes cours",
   "description": "Mes cours Moodle UM en un clic, dans le style du portfolio. Mode révision, recherche dans les PDF de cours, connexion CAS automatique, bouton « Tout télécharger » sur Moodle.",
-  "version": "1.8.11",
+  "version": "1.8.14",
   "permissions": [
     "favicon",
     "storage",
@@ -28,6 +28,25 @@
     "service_worker": "fond.js"
   },
   "content_scripts": [
+    {
+      "matches": [
+        "https://www.youtube.com/*",
+        "https://m.youtube.com/*"
+      ],
+      "js": [
+        "garde-lecture.js"
+      ],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://keep.google.com/*"
+      ],
+      "js": [
+        "keep-menthe.js"
+      ],
+      "run_at": "document_idle"
+    },
     {
       "matches": [
         "https://proseconsult.umontpellier.fr/direct/*"
