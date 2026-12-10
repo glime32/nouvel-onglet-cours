@@ -1,6 +1,6 @@
 /* Fac, côté fond : range les fichiers du bouton « Tout télécharger », et garde
    Moodle et Prose connectés (toutes les 20 min, au démarrage et au retour devant
-   le PC, pour un site utilisé dans les 12 dernières heures).
+   le PC, pour un site utilisé dans les 7 derniers jours).
    Session vivante : on la « touche ». Session morte : on repasse par CAS sans
    rien afficher, avec tes identifiants de ~/.config/fac/identifiants si CAS les
    redemande. Un refus de CAS arrête tout essai automatique pendant 24 h. */
@@ -10,7 +10,7 @@ const CAS = "https://cas.umontpellier.fr";
 // tout droit chez CAS : le détour par Moodle (et son « gateway ») coûte 3 à 5 s
 const MOODLE_CAS = CAS + "/cas/login?service=" + encodeURIComponent(MOODLE_URL + "/login/index.php?authCAS=CAS");
 const PROSE = "https://app.umontpellier.fr/prose-etudiant/protected/planning";
-const RECENT = 12 * 3600e3;
+const RECENT = 7 * 24 * 3600e3;
 const PAUSE_REFUS = 24 * 3600e3;
 const HOTE_FAC = "com.glime.fac";
 const PDF_VIEWER = "oemmndcbldboiebfnladdacbdfmadadm";
