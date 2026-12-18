@@ -3,8 +3,11 @@
    Compte le temps d'un site quand son onglet est devant dans la fenêtre active (et qu'on n'est pas absent) ou
    quand il joue du son. Les vidéos dans Moodle ou le site de révision ne comptent pas : seul l'onglet du site
    lui-même compte. Passé la limite, limite.js couvre ses onglets jusqu'à minuit. */
+// 18/12 : « c les vacance passe youtube a 3h sur le lenovo » ; mêmes vacances que Rempart (Taches.vacances)
+const enVacances = (d = new Date()) => d >= new Date("2026-12-18T00:00:00") && d < new Date("2027-01-04T00:00:00");
+
 const LIMITES = [
-  { cle: "youtube", nom: "YouTube", min: 90, re: /^https?:\/\/(www\.|m\.)?youtube\.com\//i },
+  { cle: "youtube", nom: "YouTube", get min() { return enVacances() ? 180 : 90; }, re: /^https?:\/\/(www\.|m\.)?youtube\.com\//i },
   { cle: "pinterest", nom: "Pinterest", min: 10, re: /^https?:\/\/([a-z]+\.)?(pinterest\.[a-z.]+|pin\.it)\//i },
 ];
 // son choix JE11a : en place le jeudi 17/12 au soir, après le CC2
