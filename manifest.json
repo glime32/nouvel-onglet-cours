@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Nouvel onglet : mes cours",
   "description": "Mes cours Moodle UM en un clic, dans le style du portfolio. Mode révision, recherche dans les PDF de cours, connexion CAS automatique, bouton « Tout télécharger » sur Moodle.",
-  "version": "1.9.0",
+  "version": "1.10.0",
   "permissions": [
     "favicon",
     "storage",
@@ -103,15 +103,30 @@
       }
     ]
   },
-  "icons": { "16": "icon16.png", "32": "icon32.png", "48": "icon48.png", "128": "icon128.png" },
+  "icons": {
+    "16": "icon16.png",
+    "32": "icon32.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  },
   "web_accessible_resources": [
-    { "resources": ["connexion.html"], "matches": ["https://moodle.umontpellier.fr/*"] }
+    {
+      "resources": [
+        "connexion.html"
+      ],
+      "matches": [
+        "https://moodle.umontpellier.fr/*"
+      ]
+    }
   ],
   "chrome_url_overrides": {
     "newtab": "newtab.html"
   },
   "action": {
-    "default_icon": { "16": "icon16.png", "32": "icon32.png" },
+    "default_icon": {
+      "16": "icon16.png",
+      "32": "icon32.png"
+    },
     "default_title": "Tri YouTube",
     "default_popup": "youtube.html"
   }
