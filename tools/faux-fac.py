@@ -101,7 +101,8 @@ class Faux(http.server.BaseHTTPRequestHandler):
             f = urllib.parse.parse_qs(corps, keep_blank_values=True)
             bon = f.get("username") == ["etu.test"] and f.get("password") == ['se"cret']
             svc = urllib.parse.unquote(f.get("execution", [""])[0])
-            journal.append(f"POST cas/pre-otp/login {'accepté' if bon else 'refusé'}")
+            empreinte = "avec" if f.get("deviceFingerprint", [""])[0] else "sans"
+            journal.append(f"POST cas/pre-otp/login {'accepté' if bon else 'refusé'}, {empreinte} empreinte")
             if not bon:
                 return self.send(200, self.formulaire(svc, erreur=True))
             return self.send(302, extra=[("Location", "/cas/login?service=" + urllib.parse.quote(svc, safe="")),
