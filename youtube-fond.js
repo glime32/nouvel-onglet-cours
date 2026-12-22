@@ -97,16 +97,16 @@
     return g ? g.id : null;
   }
 
-  // jamais un onglet déjà rangé ailleurs : groupe Claude in Chrome (sinon Claude perd son onglet
-  // et ferme le groupe « youtube » en croyant fermer le sien, le 2/12), ou groupe à lui (cours…)
-  async function dansUnAutreGroupe(t) {
+  // jamais un onglet pris à Claude in Chrome ou à Codex : Claude perdrait son onglet
+  // et fermerait le groupe « youtube » en croyant fermer le sien (2/12)
+  async function dansUnGroupeOutil(t) {
     if (t.groupId == null || t.groupId < 0) return false;
     const autre = await chrome.tabGroups.get(t.groupId).catch(() => null);
-    return !!autre && (autre.title || "").trim().toLowerCase() !== GROUPE;
+    return !!autre && /\b(claude|codex)\b/i.test(autre.title || "");
   }
 
   async function ranger(t, veille) {
-    if (await dansUnAutreGroupe(t)) return null;
+    if (await dansUnGroupeOutil(t)) return null;
     let g = await groupeYoutube(t.windowId);
     if (g == null) {
       g = await chrome.tabs.group({ tabIds: [t.id], createProperties: { windowId: t.windowId } });
@@ -178,7 +178,9 @@
   async function montrer() {
     const { ytQuestions: q = [] } = await chrome.storage.session.get("ytQuestions");
     if (!q.length) return;
-    const [t] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+    // jamais dans une fenêtre d'appli (Keep rapide, Claude rapide)
+    const f = await chrome.windows.getLastFocused({ populate: true, windowTypes: ["normal"] }).catch(() => null);
+    const t = f && f.tabs.find((x) => x.active);
     if (!t || !/^https?:/.test(t.url || "")) return;
     // sans attendre : une page lente ne doit pas bloquer le tri
     chrome.scripting.executeScript({ target: { tabId: t.id }, files: ["youtube-question.js"] }).catch(() => {});
