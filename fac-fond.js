@@ -40,6 +40,10 @@ chrome.runtime.onMessage.addListener((m, sender, reponse) => {
       chrome.notifications.create("prose", { type: "basic", iconUrl: "icone.png", title: "Prose", message: "Emploi du temps à jour", priority: 0 });
     return false;
   }
+  if (m.type === "proseLien" || m.type === "proseMort" || m.type === "proseSuivre") {
+    lienProse(m, sender).then(reponse, () => reponse(false));
+    return true;
+  }
   if (m.type === "connecterFond") {
     // la page « Connexion… » de l'extension, quand Moodle demande de se connecter
     if (sender.id !== chrome.runtime.id || !(sender.url || "").startsWith(chrome.runtime.getURL("connexion.html"))) return false;
@@ -233,6 +237,34 @@ async function moodle(forcee, seulementCas = false) {
   const k = c.ok && cleDe(c.corps);
   if (k) await chrome.storage.local.set({ sesskey: k });
   return c.etat;
+}
+
+/* Le lien direct de Prose change (décembre 2026 : l'ancien ne marche plus). fac-prose.js donne celui du moment, le
+   raccourci de Nouvel onglet s'en sert, et un lien mort renvoie une fois chercher le nouveau. */
+const PROSE_DIRECT = /^https:\/\/proseconsult\.umontpellier\.fr\/direct\/\?data=[0-9a-f]+,\d+$/;
+async function lienProse(m, sender) {
+  const { proseLien } = await chrome.storage.local.get("proseLien");
+  const { proseSuivre = 0, proseEssai = 0 } = await chrome.storage.session.get(["proseSuivre", "proseEssai"]);
+  if (m.type === "proseSuivre") {
+    await chrome.storage.session.set({ proseSuivre: Date.now() });
+    return true;
+  }
+  if (m.type === "proseMort") {
+    if (!(sender.url || "").startsWith("https://proseconsult.umontpellier.fr/direct/")) return false;
+    const encore = Date.now() - proseEssai > 5 * 60e3;
+    journal.alerte("prose_lien_mort", { encore });
+    await chrome.storage.local.remove("proseLien");
+    if (!encore) return false;
+    await chrome.storage.session.set({ proseSuivre: Date.now(), proseEssai: Date.now() });
+    await chrome.tabs.update(sender.tab.id, { url: PROSE });
+    return true;
+  }
+  if (!(sender.url || "").startsWith("https://app.umontpellier.fr/prose-etudiant/") || !PROSE_DIRECT.test(m.lien)) return false;
+  const suivre = Date.now() - proseSuivre < 90e3;
+  journal.noter("prose_lien_appris", { nouveau: m.lien !== proseLien, suivre, ms: suivre ? Date.now() - proseSuivre : 0 });
+  await chrome.storage.local.set({ proseLien: m.lien });
+  await chrome.storage.session.remove("proseSuivre");
+  return suivre;
 }
 
 async function prose(forcee) {

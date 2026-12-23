@@ -217,6 +217,14 @@
   (C.boutons || []).forEach((b, i) => f.append(swatch(b, i % 2 ? "violet" : "bleu", icon("i-star"), "", i)));
   let n = (C.boutons || []).length;
   fill("boutons", f);
+  // emploi du temps : lien direct du moment s'il est connu (fac-fond.js), sinon la page de Prose y mène toute seule
+  const edt = canFav && document.querySelector('#boutons a[href="https://app.umontpellier.fr/prose-etudiant/protected/planning"]');
+  if (edt) {
+    chrome.storage.local.get("proseLien").then(({ proseLien }) => {
+      if (proseLien) edt.href = proseLien;
+      else for (const t of ["click", "auxclick"]) edt.addEventListener(t, () => chrome.runtime.sendMessage({ type: "proseSuivre" }).catch(() => {}));
+    });
+  }
 
   /* ---------- Écran 2 : l'écrin ---------- */
   f = document.createDocumentFragment();

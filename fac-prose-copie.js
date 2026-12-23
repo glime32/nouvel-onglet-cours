@@ -38,6 +38,14 @@
   let dernier = "";
   let stable = 0;
   const tic = setInterval(() => {
+    // lien périmé : ne pas laisser l'ancienne copie affichée une minute, aller chercher le nouveau
+    if (/Utilisateur inconnu ou mot de passe incorrect/.test(document.body?.innerText || "")) {
+      clearInterval(tic);
+      finie = true;
+      calque?.remove();
+      chrome.runtime.sendMessage({ type: "proseMort" }).catch(() => {});
+      return;
+    }
     const cours = document.querySelectorAll(".grilleData .event").length;
     const etat = cours + ":" + (document.body ? document.body.innerText.length : 0);
     stable = cours > 0 && etat === dernier ? stable + 1 : 0;
