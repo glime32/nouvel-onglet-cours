@@ -9,6 +9,7 @@
   const enFile = (f) => (file = file.then(f).catch(() => {}));
   let dernier = null;
   let ferme = null;
+  let neuf = null; // dernier onglet ouvert devant
 
   const lire = async (cle) => (await chrome.storage.session.get(cle))[cle] || {};
   const ecrire = (cle, v) => chrome.storage.session.set({ [cle]: v });
@@ -35,6 +36,7 @@
 
   // auto : l'onglet que Helium a mis devant ; liste : les derniers utilisés, sans l'onglet fermé
   async function corriger(windowId, auto, liste) {
+    const debut = Date.now();
     let cible = null;
     for (const id of liste) {
       const t = await chrome.tabs.get(id).catch(() => null);
@@ -48,6 +50,15 @@
     // faire. En train de se réveiller : sa vidéo est à retenir quand même.
     const bonChoix = cible.id === auto;
     if (bonChoix && cible.status === "complete") return enTete(windowId, auto);
+    const a = bonChoix ? null : await chrome.tabs.get(auto).catch(() => null);
+    if (!bonChoix && !cible.discarded && cible.status === "complete")
+      await chrome.scripting.executeScript({ target: { tabId: cible.id }, func: garde }).catch(() => {});
+    // Un onglet ouvert devant en même temps que la fermeture y reste. À regarder au dernier moment : Helium
+    // montre parfois le voisin d'abord, et l'onglet neuf n'arrive que pendant les attentes ci-dessus.
+    const n = neuf && neuf.windowId === windowId && neuf.at > debut - 1000 ? neuf.id : null;
+    if (n === null && !bonChoix) await chrome.tabs.update(cible.id, { active: true });
+    if (a && a.id !== n && a.status === "loading") await chrome.tabs.discard(a.id).catch(() => {});
+    if (n !== null) return enTete(windowId, n);
     const gardes = await lire(GARDE);
     gardes[cible.id] = Date.now();
     await ecrire(GARDE, gardes);
@@ -55,11 +66,6 @@
     const mru = await lire(MRU);
     mru[windowId] = (mru[windowId] || []).filter((id) => id !== auto);
     await ecrire(MRU, mru);
-    const a = await chrome.tabs.get(auto).catch(() => null);
-    if (!cible.discarded && cible.status === "complete")
-      await chrome.scripting.executeScript({ target: { tabId: cible.id }, func: garde }).catch(() => {});
-    await chrome.tabs.update(cible.id, { active: true });
-    if (a && a.status === "loading") await chrome.tabs.discard(a.id).catch(() => {});
   }
 
   chrome.tabs.onActivated.addListener(({ tabId, windowId }) =>
@@ -73,7 +79,12 @@
     })
   );
 
-  chrome.tabs.onRemoved.addListener((id, { windowId, isWindowClosing }) =>
+  chrome.tabs.onCreated.addListener((t) => {
+    if (t.active) neuf = { id: t.id, windowId: t.windowId, at: Date.now() };
+  });
+
+  chrome.tabs.onRemoved.addListener((id, { windowId, isWindowClosing }) => {
+    if (neuf?.id === id) neuf = null;
     enFile(async () => {
       const mru = await lire(MRU);
       const avant = mru[windowId] || [];
@@ -92,8 +103,8 @@
         return corriger(windowId, d.tabId, d.liste.filter((x) => x !== id));
       }
       if (avant[0] === id) ferme = { windowId, liste: avant.slice(1), at: Date.now() };
-    })
-  );
+    });
+  });
 
   // un onglet endormi change d'identifiant
   chrome.tabs.onReplaced.addListener((nouveau, ancien) =>
