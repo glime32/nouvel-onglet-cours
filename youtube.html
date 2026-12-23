@@ -10,9 +10,15 @@
   <link rel="icon" href="icone.png">
   <link rel="stylesheet" href="style.css">
   <script src="youtube.js" defer></script>
+  <script src="lien-menu.js" defer></script>
 </head>
 <body class="menu">
   <main class="menu__corps" id="corps">
+    <section class="lien" id="lien" aria-labelledby="t-lien" hidden>
+      <div class="lien__tete"><h2 class="lien__titre" id="t-lien">Continuer sur</h2><span class="lien__etat" id="lien-etat" aria-live="polite"></span></div>
+      <div class="lien__boutons" id="lien-boutons"></div>
+    </section>
+
     <h1 class="zoom__kicker swatch--violet">Tri YouTube</h1>
 
     <ul id="trier-liste">

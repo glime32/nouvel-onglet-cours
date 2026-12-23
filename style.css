@@ -654,6 +654,14 @@ button.swatch {
 /* Menu de l'icône : trier, chaînes rangées, clé de l'API */
 .menu { width: 360px; padding: 16px 16px 20px; overflow-x: hidden; }
 .menu__corps { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; }
+.lien { padding: 14px 16px 16px; border: 1px solid #45454a; border-radius: 12px; background: #0d0d0f; }
+.lien[hidden] { display: none; }
+.lien__tete { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 12px; font-size: 14px; color: #9a9a9f; }
+.lien__titre { margin: 0; font: inherit; }
+.lien__etat { text-align: right; color: #ededed; font-variant-numeric: tabular-nums; }
+.lien__boutons { display: flex; gap: 8px; }
+.lien__bouton { flex: 1; min-height: 44px; border: 1px solid #45454a; border-radius: 8px; background: transparent; color: #ededed; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+.lien__bouton:hover, .lien__bouton:focus-visible { background: #ededed; color: #0d0d0f; }
 .chaines { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .chaine {
   display: flex;

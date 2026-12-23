@@ -3,4 +3,4 @@
    filtrés. Le reste du temps, rien. */
 importScripts("recharge-seule.js", "journal.js");
 journal.ouvrir("nouvel-onglet");
-importScripts("cours.js", "seance.js", "fac-fond.js", "verif-moodle.js", "cloche.js", "youtube-fond.js", "onglet-ferme.js", "limites-fond.js");
+importScripts("cours.js", "seance.js", "fac-fond.js", "verif-moodle.js", "cloche.js", "youtube-fond.js", "onglet-ferme.js", "limites-fond.js", "lien.js");
