@@ -43,6 +43,13 @@ async function inscrireVoile() {
   await (deja.length ? chrome.scripting.updateContentScripts([script]) : chrome.scripting.registerContentScripts([script])).catch(() => {});
 }
 
+// Accent du thème du PC, pour les voiles : ils vivent dans les pages des sites, qui ne peuvent
+// pas lire theme-glime.css. Sans thème, null : les voiles restent en blanc.
+async function accentTheme() {
+  const css = await fetch(chrome.runtime.getURL("theme-glime.css"), { cache: "no-store" }).then((r) => (r.ok ? r.text() : ""), () => "");
+  return css.match(/--accent:\s*(#[0-9a-f]{3,8})\s*;/i)?.[1] || null;
+}
+
 function couvrir(tabId) {
   chrome.tabs.update(tabId, { muted: true }).catch(() => {});
   chrome.scripting.executeScript({
@@ -169,7 +176,8 @@ chrome.runtime.onMessage.addListener((m, sender, reponse) => {
   if (m.type === "voile") {
     if (sender.tab) couvrir(sender.tab.id);
     journal.noter("site_couvert", { cause: "bloc_de_travail" });
-    return false;
+    accentTheme().then(reponse);
+    return true;
   }
   // « garder » : demandé depuis la page de pause, qui doit rester pour rendre son site
   const depuis = !m.garder && sender.tab ? sender.tab.id : null;

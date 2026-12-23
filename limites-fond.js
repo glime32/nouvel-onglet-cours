@@ -56,11 +56,12 @@ async function limitesReleve() {
 }
 
 async function limitesCouvrir(l, seul) {
+  const accent = await accentTheme();
   const tabs = seul ? [seul] : await chrome.tabs.query({});
   for (const t of tabs) {
     if (limiteDe(t.url) !== l) continue;
     chrome.scripting
-      .executeScript({ target: { tabId: t.id }, args: [l.nom, l.min], func: (nom, min) => (window.limiteDuJour = { nom, min }) })
+      .executeScript({ target: { tabId: t.id }, args: [l.nom, l.min, accent], func: (nom, min, accent) => (window.limiteDuJour = { nom, min, accent }) })
       .then(() => chrome.scripting.executeScript({ target: { tabId: t.id }, files: ["limite.js"] }))
       .catch(() => {});
   }

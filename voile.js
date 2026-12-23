@@ -44,15 +44,15 @@
     const ombre = hote.attachShadow({ mode: "closed" });
     ombre.innerHTML = `<style>
       :host{all:initial}
-      .v{position:fixed;inset:0;display:grid;place-items:center;background:rgba(18,18,22,.96);backdrop-filter:blur(14px);
-        color:#ecebf0;font:16px/1.45 system-ui,sans-serif;text-align:center;cursor:default}
+      .v{position:fixed;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.96);backdrop-filter:blur(14px);
+        color:#fff;font:16px/1.45 system-ui,sans-serif;text-align:center;cursor:default}
       .c{display:flex;flex-direction:column;align-items:center;gap:10px;padding:24px}
-      .k{margin:0;font-size:.82rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#D980FF}
+      .k{margin:0;font-size:.82rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--voile-accent,#ededed)}
       h1{margin:0;font:400 clamp(2.4rem,6vw,4rem)/1.1 Georgia,serif;color:#fff}
       .i{margin:0;font-size:1.06rem;font-weight:520}
-      button{margin-top:14px;padding:12px 20px;border:2px solid #610089;border-radius:14px;background:#1d0f26;color:#F1DCFF;
-        font:600 1rem system-ui,sans-serif;cursor:pointer;box-shadow:5px 5px 0 #610089}
-      button:hover{background:#2b1338}
+      button{margin-top:14px;padding:12px 20px;border:2px solid var(--voile-accent,#ededed);border-radius:14px;background:#0f0f11;color:#fff;
+        font:600 1rem system-ui,sans-serif;cursor:pointer;box-shadow:5px 5px 0 var(--voile-accent,#ededed)}
+      button:hover{background:#2a2a2e}
     </style>
     <div class="v"><div class="c">
       <p class="k"></p><h1>Pas maintenant</h1><p class="i"></p>
@@ -71,6 +71,13 @@
     o.querySelector(".i").textContent = `${site} revient dans ${mmss(seance.fin - Date.now())}, ${fin}.`;
   }
 
+  // la réponse porte l'accent du thème : demandé toutes les 3 s, le voile suit un changement
+  function prevenir() {
+    chrome.runtime.sendMessage({ type: "voile" }).then((accent) => {
+      if (accent && hote) hote.style.setProperty("--voile-accent", accent);
+    }).catch(() => {});
+  }
+
   function couvrir() {
     if (!hote) construire();
     if (!hote.isConnected) document.documentElement.append(hote);
@@ -78,7 +85,7 @@
     arreterMedias();
     if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
     if (!tic) {
-      chrome.runtime.sendMessage({ type: "voile" }).catch(() => {});
+      prevenir();
       tic = setInterval(battre, 1000);
     }
   }
@@ -104,7 +111,7 @@
     if (!hote.isConnected) document.documentElement.append(hote);
     texte();
     arreterMedias();
-    if (++tours % 3 === 0 && !document.hidden) chrome.runtime.sendMessage({ type: "voile" }).catch(() => {});
+    if (++tours % 3 === 0 && !document.hidden) prevenir();
   }
 
   const suivre = () => (enTravail() ? couvrir() : decouvrir());
