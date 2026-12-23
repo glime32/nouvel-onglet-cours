@@ -9,7 +9,8 @@ puis un Helium jetable avec
 Il imite ce qui compte : CAS en deux étages (/cas → /pre-otp et son formulaire
 fm1 avec « execution »), le retour du ticket et la redirection « propre » de
 phpCAS côté Moodle, core_session_touch, et Prose. Identifiant de test :
-etu.test / se"cret. /journal donne les requêtes reçues (jamais de mot de passe).
+etu.test / se"cret ; les mots de passe « panne », « code » et « ticket-mort » imitent
+ces trois ennuis. /journal donne les requêtes reçues (jamais de mot de passe).
 """
 import http.server
 import json
@@ -50,7 +51,8 @@ class Faux(http.server.BaseHTTPRequestHandler):
                 b'<input id="password" name="password" type="password">'
                 b'<input type="hidden" name="execution" value="' + execution + b'"/>'
                 b'<input type="hidden" name="_eventId" value="submit"/><input type="hidden" name="geolocation"/>'
-                b'<input type="hidden" name="deviceFingerprint"/><button id="submitBtn" type="submit">Login</button></form>')
+                b'<input type="hidden" name="deviceFingerprint"/><button id="submitBtn" type="submit">Login</button></form>'
+                b'<script>document.querySelector("[name=deviceFingerprint]").value = "faux-appareil"</script>')
 
     def do_GET(self):
         hote = self.headers.get("Host", "").split(":")[0]
@@ -64,8 +66,9 @@ class Faux(http.server.BaseHTTPRequestHandler):
         if hote.startswith("cas."):
             if p == "/cas/login":
                 svc = q.get("service", [""])[0]
-                if c.get("connect.sid") == "ok":
-                    return self.send(302, extra=[("Location", svc + ("&" if "?" in svc else "?") + "ticket=ST-1")])
+                if c.get("connect.sid") in ("ok", "mort"):
+                    ticket = "ST-1" if c["connect.sid"] == "ok" else "ST-mort"
+                    return self.send(302, extra=[("Location", svc + ("&" if "?" in svc else "?") + "ticket=" + ticket)])
                 return self.send(302, extra=[("Location", "/pre-otp/login?service=" + urllib.parse.quote(svc, safe=""))])
             if p == "/pre-otp/login":
                 return self.send(200, self.formulaire(q.get("service", [""])[0]))
@@ -79,7 +82,11 @@ class Faux(http.server.BaseHTTPRequestHandler):
                 svc = "https://app.umontpellier.fr/prose-etudiant/protected/planning"
                 return self.send(302, extra=[("Location", "https://cas.umontpellier.fr/cas/login?service=" + urllib.parse.quote(svc, safe=""))])
             return self.send(404)
+        if p == "/":
+            return self.send(200, b'<title>Accueil</title><script>M.cfg = {"sesskey":"invite"};</script><a href="/login/index.php">Connexion</a>')
         if p == "/login/index.php":
+            if q.get("ticket") == ["ST-mort"]:
+                return self.send(303, extra=[("Location", "/?redirect=0")])
             if "ticket" in q:
                 return self.send(302, extra=[("Location", "/login/index.php?authCAS=CAS"), ("Set-Cookie", "phpcas=ok; Path=/; Secure")])
             if "authCAS" in q:
@@ -89,7 +96,7 @@ class Faux(http.server.BaseHTTPRequestHandler):
             return self.send(200, b'<body class="notloggedin"><a class="login-identityprovider-btn" href="/login/index.php?authCAS=CAS">CAS</a></body>')
         if p == "/my/":
             if c.get("MoodleSession") == "valide":
-                return self.send(200, b'<title>Tableau</title><script>M.cfg = {"sesskey":"bonne"};</script>')
+                return self.send(200, b'<title>Tableau</title><script>M.cfg = {"sesskey":"bonne"};</script><a href="/login/logout.php?sesskey=bonne">Sortir</a>')
             return self.send(303, extra=[("Location", "/login/index.php")])
         self.send(404)
 
@@ -103,6 +110,14 @@ class Faux(http.server.BaseHTTPRequestHandler):
             svc = urllib.parse.unquote(f.get("execution", [""])[0])
             empreinte = "avec" if f.get("deviceFingerprint", [""])[0] else "sans"
             journal.append(f"POST cas/pre-otp/login {'accepté' if bon else 'refusé'}, {empreinte} empreinte")
+            essai = f.get("password", [""])[0]
+            if essai == "panne":
+                return self.send(503, b"Service Unavailable")
+            if essai == "code":
+                return self.send(200, "<title>UM | Authentification Renforcée</title><input name=\"token\">".encode())
+            if essai == "ticket-mort":
+                return self.send(302, extra=[("Location", "/cas/login?service=" + urllib.parse.quote(svc, safe="")),
+                                             ("Set-Cookie", "connect.sid=mort; Path=/cas; Secure")])
             if not bon:
                 return self.send(200, self.formulaire(svc, erreur=True))
             return self.send(302, extra=[("Location", "/cas/login?service=" + urllib.parse.quote(svc, safe="")),
@@ -116,8 +131,10 @@ class Faux(http.server.BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     cert, cle, port = sys.argv[1], sys.argv[2], int(sys.argv[3])
+    # une connexion ouverte d'avance et laissée muette bloquait toutes les autres
+    http.server.ThreadingHTTPServer.request_queue_size = 128
     srv = http.server.ThreadingHTTPServer(("127.0.0.1", port), Faux)
     ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     ctx.load_cert_chain(cert, cle)
-    srv.socket = ctx.wrap_socket(srv.socket, server_side=True)
+    srv.socket = ctx.wrap_socket(srv.socket, server_side=True, do_handshake_on_connect=False)
     srv.serve_forever()
