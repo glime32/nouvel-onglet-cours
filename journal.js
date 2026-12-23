@@ -1,5 +1,5 @@
 // Journal commun des extensions, règle : ~/claude/point/consigne-journaux.md.
-// Copie de ~/.local/src/journaux/modules/journal.js (version 3) : corriger là-bas, puis recopier.
+// Copie de ~/.local/src/journaux/modules/journal.js (version 4) : corriger là-bas, puis recopier.
 //
 // Service worker : importScripts('journal.js') (ou import './journal.js' dans un module), puis
 //   journal.ouvrir('autoskip');                      note « demarrage », une fois par lancement du navigateur
@@ -50,8 +50,12 @@
   };
 
   const garder = async (lignes) => {
-    const cle = `journal-${Date.now()}-${lignes.length}`;
     const { [INDEX]: index = [] } = await chrome.storage.local.get(INDEX);
+    // compléter le dernier paquet : une ligne par envoi ne laissait que 40 lignes
+    const dernier = index.at(-1);
+    const debut = (dernier && (await chrome.storage.local.get(dernier))[dernier]) || [];
+    if (debut.length && debut.length + lignes.length <= PAQUET) return chrome.storage.local.set({ [dernier]: debut.concat(lignes) });
+    const cle = `journal-${Date.now()}-${lignes.length}`;
     index.push(cle);
     const vieux = index.splice(0, Math.max(0, index.length - PAQUETS_GARDES));
     await chrome.storage.local.set({ [cle]: lignes, [INDEX]: index });

@@ -26,8 +26,9 @@ async function notifs(coupees, fin) {
   const jusqua = [d.getFullYear(), d.getMonth() + 1, d.getDate(), d.getHours(), d.getMinutes(), d.getSeconds()].join(",");
   try {
     await chrome.runtime.sendNativeMessage(HOTE, coupees ? { cmd: "calme", jusqua } : { cmd: "bruit" });
-  } catch {
+  } catch (e) {
     // hôte absent : la séance marche quand même, notifications comprises
+    journal.erreur("hote_natif_absent", { hote: "revision", pour: coupees ? "couper les notifications" : "rendre les notifications", cause: e });
   }
   await chrome.storage.local.set({ calme: coupees });
 }
@@ -120,11 +121,13 @@ async function commencer(depuis) {
   const now = Date.now();
   const s = { titre: "Révision", couleur: "violet", phase: "travail", bloc: 1, blocs: R.blocs, debut: now, fin: now + R.travail * 60e3, groupe: null };
   await chrome.storage.local.set({ seance: s });
+  journal.noter("revision", { apres: "travail", bloc: 1, blocs: s.blocs, minutes: R.travail, cause: "bouton" });
   await appliquer(s);
   await ouvrirOnglets(s, depuis);
 }
 
-async function arreter() {
+async function arreter(cause) {
+  journal.noter("revision", { apres: "arretee", cause });
   await chrome.storage.local.remove("seance");
   await appliquer(null);
 }
@@ -141,7 +144,7 @@ async function avancer() {
     else s = { ...s, phase: "travail", bloc: s.bloc + 1, fin: s.fin + R.travail * 60e3 };
   }
   if (!s) {
-    await arreter();
+    await arreter("dernier_bloc_fini");
     // Helium fermé pendant des heures : pas d'alerte périmée au réveil
     if (Date.now() - finie < 10 * 60e3) alerte("Séance finie", "Bravo ! Fais une vraie pause, les sites sont de retour.");
     return;
@@ -149,6 +152,7 @@ async function avancer() {
   await chrome.storage.local.set({ seance: s });
   await appliquer(s);
   if (s.phase + s.bloc === avant) return;
+  journal.noter("revision", { avant, apres: s.phase, bloc: s.bloc, blocs: s.blocs, cause: "alarme" });
   if (s.phase === "pause") alerte(`Pause : ${R.pause} min`, `Bloc ${s.bloc} sur ${s.blocs} fini. Lève-toi, bois un verre d'eau.`);
   else alerte(`Bloc ${s.bloc} sur ${s.blocs}`, `${R.travail} min de révision. Les sites sont de nouveau en pause.`);
 }
@@ -164,13 +168,14 @@ chrome.runtime.onInstalled.addListener(() => inscrireVoile().then(avancer));
 chrome.runtime.onMessage.addListener((m, sender, reponse) => {
   if (m.type === "voile") {
     if (sender.tab) couvrir(sender.tab.id);
+    journal.noter("site_couvert", { cause: "bloc_de_travail" });
     return false;
   }
   // « garder » : demandé depuis la page de pause, qui doit rester pour rendre son site
   const depuis = !m.garder && sender.tab ? sender.tab.id : null;
   const fait = () => reponse(true);
   if (m.type === "commencer") commencer(depuis).then(fait);
-  else if (m.type === "arreter") arreter().then(fait);
+  else if (m.type === "arreter") arreter("bouton").then(fait);
   else if (m.type === "rouvrir") lire().then((s) => (s ? ouvrirOnglets(s, depuis) : null)).then(fait);
   else return false;
   return true;
