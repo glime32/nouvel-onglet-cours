@@ -51,13 +51,17 @@
     stable = cours > 0 && etat === dernier ? stable + 1 : 0;
     dernier = etat;
     const prete = stable >= 3;
-    if (!prete && Date.now() - debut < 60000) return;
-    clearInterval(tic);
+    const attente = Date.now() - debut;
+    if (!prete && attente < 60e3) return;
     finie = true;
     if (calque) {
       calque.remove();
+      calque = null;
       if (prete) chrome.runtime.sendMessage({ type: "proseAJour" }).catch(() => {});
     }
+    // jour lent (vu le 23/12) : l'erreur ou les cours peuvent arriver après une minute
+    if (!prete && attente < 240e3) return;
+    clearInterval(tic);
     if (prete) garder();
   }, 500);
 })();

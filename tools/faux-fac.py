@@ -76,12 +76,18 @@ class Faux(http.server.BaseHTTPRequestHandler):
         if hote.startswith("app."):
             if p == "/prose-etudiant/protected/planning":
                 if c.get("JSESSIONID") == "prose-ok":
-                    return self.send(200, b"<title>planning</title>")
+                    # comme le vrai : le bouton est parfois sans lien au premier chargement
+                    deja = f"GET {hote}{p} vu" in journal
+                    journal.append(f"GET {hote}{p} vu")
+                    lien = b"https://proseconsult.umontpellier.fr/direct/?data=essai" if deja else b""
+                    return self.send(200, b'<title>planning</title><a target="_blank" href="' + lien + b'">Visualiser le planning</a>')
                 if "ticket" in q:
                     return self.send(302, extra=[("Location", p), ("Set-Cookie", "JSESSIONID=prose-ok; Path=/prose-etudiant; Secure")])
                 svc = "https://app.umontpellier.fr/prose-etudiant/protected/planning"
                 return self.send(302, extra=[("Location", "https://cas.umontpellier.fr/cas/login?service=" + urllib.parse.quote(svc, safe=""))])
             return self.send(404)
+        if hote.startswith("proseconsult."):
+            return self.send(200, b"<title>emploi du temps</title>")
         if p == "/":
             return self.send(200, b'<title>Accueil</title><script>M.cfg = {"sesskey":"invite"};</script><a href="/login/index.php">Connexion</a>')
         if p == "/login/index.php":

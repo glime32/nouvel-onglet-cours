@@ -14,6 +14,7 @@ if (/\/prose-etudiant\/invalidSession/.test(location.pathname)) {
 if (/\/prose-etudiant\/protected\//.test(location.pathname)) {
   const debut = Date.now();
   const VIDE = "fac-prose-vide";
+  let vide = 0;
   const tic = setInterval(async () => {
     const lien = document.querySelector('a[href^="https://proseconsult.umontpellier.fr/direct/?data="]');
     if (lien) {
@@ -24,11 +25,11 @@ if (/\/prose-etudiant\/protected\//.test(location.pathname)) {
       return;
     }
     // il arrive que le bouton reste sans lien (vu le 23/12) : recharger une fois suffit
-    const attente = Date.now() - debut;
-    if (attente > 12e3 && !sessionStorage.getItem(VIDE) && document.querySelector('a[target="_blank"][href=""]')) {
+    if (!vide && document.querySelector('a[target="_blank"][href=""]')) vide = Date.now();
+    if (vide && Date.now() - vide > 10e3 && !sessionStorage.getItem(VIDE)) {
       clearInterval(tic);
       sessionStorage.setItem(VIDE, "1");
       location.reload();
-    } else if (attente > 60e3) clearInterval(tic);
+    } else if (Date.now() - debut > 180e3) clearInterval(tic);
   }, 300);
 }

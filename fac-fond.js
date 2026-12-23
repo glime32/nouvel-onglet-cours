@@ -260,7 +260,7 @@ async function lienProse(m, sender) {
     return true;
   }
   if (!(sender.url || "").startsWith("https://app.umontpellier.fr/prose-etudiant/") || !PROSE_DIRECT.test(m.lien)) return false;
-  const suivre = Date.now() - proseSuivre < 90e3;
+  const suivre = Date.now() - proseSuivre < 180e3;
   journal.noter("prose_lien_appris", { nouveau: m.lien !== proseLien, suivre, ms: suivre ? Date.now() - proseSuivre : 0 });
   await chrome.storage.local.set({ proseLien: m.lien });
   await chrome.storage.session.remove("proseSuivre");

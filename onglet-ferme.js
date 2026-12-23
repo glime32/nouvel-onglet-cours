@@ -43,14 +43,19 @@
         break;
       }
     }
-    if (!cible || cible.id === auto) return enTete(windowId, auto);
+    if (!cible) return enTete(windowId, auto);
+    // Helium a pu choisir lui-même le bon onglet (toujours le cas avec Helium maison). Déjà chargé : rien à
+    // faire. En train de se réveiller : sa vidéo est à retenir quand même.
+    const bonChoix = cible.id === auto;
+    if (bonChoix && cible.status === "complete") return enTete(windowId, auto);
+    const gardes = await lire(GARDE);
+    gardes[cible.id] = Date.now();
+    await ecrire(GARDE, gardes);
+    if (bonChoix) return enTete(windowId, auto);
     const mru = await lire(MRU);
     mru[windowId] = (mru[windowId] || []).filter((id) => id !== auto);
     await ecrire(MRU, mru);
     const a = await chrome.tabs.get(auto).catch(() => null);
-    const gardes = await lire(GARDE);
-    gardes[cible.id] = Date.now();
-    await ecrire(GARDE, gardes);
     if (!cible.discarded && cible.status === "complete")
       await chrome.scripting.executeScript({ target: { tabId: cible.id }, func: garde }).catch(() => {});
     await chrome.tabs.update(cible.id, { active: true });
