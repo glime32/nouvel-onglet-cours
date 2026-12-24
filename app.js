@@ -85,6 +85,8 @@
     return li;
   }
 
+  window.NOUVEL_ONGLET_OUTILS = { swatch, el };
+
   function fill(id, frag) { $(id).append(frag); }
 
   /* ---------- Barre du haut ---------- */

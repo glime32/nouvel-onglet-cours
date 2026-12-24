@@ -535,6 +535,11 @@ button.swatch {
 .tiroir__title::after { content: ""; flex: 1; height: 2px; border-radius: 2px; background: linear-gradient(90deg, var(--violet), transparent); }
 .infos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 18px; padding-bottom: 5px; }
 
+/* Échéances : le nombre de jours tient dans la case de l'icône */
+.echeances .fav__letter { font-size: 1.15rem; white-space: nowrap; }
+.echeances .swatch__kicker { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.echeances__vide { grid-column: 1 / -1; font-size: .95rem; }
+
 /* ---------- Le volet du portfolio entre les deux écrans ---------- */
 .wipe {
   --wipe: var(--violet);

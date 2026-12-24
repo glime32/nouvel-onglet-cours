@@ -14,6 +14,7 @@
   <script src="theme.js" defer></script>
   <script src="cours.js" defer></script>
   <script src="app.js" defer></script>
+  <script src="echeances.js" defer></script>
   <script src="pdf-cherche.js" defer></script>
 </head>
 <body>
@@ -34,6 +35,10 @@
       <ul class="shortcuts" id="raccourcis"></ul>
       <ul class="shortcuts shortcuts--centre" id="revision" hidden></ul>
       <div class="pdfq" id="pdfq" hidden></div>
+      <section class="tiroir echeances" id="echeances" aria-labelledby="t-echeances" hidden>
+        <h3 class="tiroir__title" id="t-echeances"></h3>
+        <ul class="infos" id="liste-echeances"></ul>
+      </section>
     </div>
 
     <a class="cue" href="#cours" data-go="cours">
