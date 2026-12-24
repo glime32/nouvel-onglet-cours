@@ -90,7 +90,7 @@
   function dessiner(q, feuilles) {
     const neuf = !hote;
     if (neuf) {
-      hote = document.createElement("tri-youtube-glime");
+      hote = document.createElement("tri-youtube");
       racine = hote.attachShadow({ mode: "closed" });
       racine.adoptedStyleSheets = feuilles;
       document.documentElement.append(hote);

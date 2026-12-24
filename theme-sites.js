@@ -1,4 +1,4 @@
-/* Couleurs du thème du PC pour les styles Stylus (variables --glime-*). La commande « couleur » écrit
+/* Couleurs du thème du PC pour les styles Stylus (variables --pc-*). La commande « couleur » écrit
    theme-sites.css ; il est relu quand Helium reprend la main ou change d'onglet, sans minuteur permanent. */
 (() => {
   const ID = "theme-sites", FICHIER = "theme-sites.css";
@@ -16,7 +16,9 @@
         allFrames: true, matchOriginAsFallback: true, runAt: "document_start",
       }]);
       for (const { id } of await chrome.tabs.query({ discarded: false })) {
-        chrome.scripting.insertCSS({ target: { tabId: id, allFrames: true }, css }).catch(() => {});
+        const target = { tabId: id, allFrames: true };
+        if (vu) chrome.scripting.removeCSS({ target, css: vu }).catch(() => {});
+        chrome.scripting.insertCSS({ target, css }).catch(() => {});
       }
     }
     await chrome.storage.local.set({ [ID]: css });
