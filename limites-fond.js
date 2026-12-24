@@ -21,9 +21,8 @@ async function limitesEtat() {
   return e && e.jour === limiteJour() ? e : { jour: limiteJour(), ms: {}, devant: [], vu: Date.now() };
 }
 
-async function limitesDevant() {
-  const [tabs, fenetre, absent] = await Promise.all([
-    chrome.tabs.query({}),
+async function limitesDevant(tabs) {
+  const [fenetre, absent] = await Promise.all([
     chrome.windows.getLastFocused().catch(() => null),
     chrome.idle.queryState(120),
   ]);
@@ -46,12 +45,16 @@ async function limitesReleve() {
   if (Date.now() < LIMITES_DEPUIS) return;
   const e = await limitesEtat();
   const now = Date.now();
+  const avant = e.devant.length;
+  const tabs = await chrome.tabs.query({});
   // au plus 90 s entre deux relevés : un PC en veille ne compte pas
   const pas = Math.min(90_000, Math.max(0, now - e.vu));
-  for (const c of e.devant || []) e.ms[c] = (e.ms[c] || 0) + pas;
+  for (const c of e.devant) e.ms[c] = (e.ms[c] || 0) + pas;
   e.vu = now;
-  e.devant = await limitesDevant();
-  await chrome.storage.local.set({ limites: e });
+  const ouvert = tabs.some((t) => limiteDe(t.url) && !t.discarded && t.status !== "unloaded");
+  e.devant = ouvert ? await limitesDevant(tabs) : [];
+  await limitesGuetter(ouvert);
+  if (avant || e.devant.length) await chrome.storage.local.set({ limites: e });
   for (const l of LIMITES) if ((e.ms[l.cle] || 0) >= l.min * 60_000) await limitesCouvrir(l);
 }
 
@@ -67,16 +70,31 @@ async function limitesCouvrir(l, seul) {
   }
 }
 
-chrome.alarms.get("limites").then((a) => a || chrome.alarms.create("limites", { periodInMinutes: 0.5 }));
+// Un site limité ouvert quelque part : relevé toutes les 30 s et à chaque changement d'un onglet.
+// Aucun : ni alarme ni écoute des onglets, sinon l'extension ne dormait jamais.
+async function limitesGuetter(ouvert) {
+  if (!ouvert) {
+    chrome.tabs.onUpdated.removeListener(limitesOnglet);
+    return chrome.alarms.clear("limites");
+  }
+  chrome.tabs.onUpdated.addListener(limitesOnglet);
+  if (!(await chrome.alarms.get("limites"))) await chrome.alarms.create("limites", { periodInMinutes: 0.5 });
+}
+
 chrome.alarms.onAlarm.addListener((a) => a.name === "limites" && limitesCompter());
 chrome.tabs.onActivated.addListener(() => limitesCompter());
 chrome.windows.onFocusChanged.addListener(() => limitesCompter());
 chrome.idle.onStateChanged.addListener(() => limitesCompter());
-chrome.tabs.onUpdated.addListener(async (id, ch, t) => {
+async function limitesOnglet(id, ch, t) {
   if (!ch.url && !("audible" in ch) && ch.status !== "complete") return;
   await limitesCompter();
   const l = limiteDe(t.url);
   if (!l || ch.status !== "complete" || Date.now() < LIMITES_DEPUIS) return;
   const e = await limitesEtat();
   if ((e.ms[l.cle] || 0) >= l.min * 60_000) limitesCouvrir(l, t);
+}
+chrome.tabs.onUpdated.addListener(limitesOnglet);
+chrome.webNavigation.onCommitted.addListener((d) => d.frameId === 0 && limitesCompter(), {
+  url: [{ hostSuffix: "youtube.com" }, { hostContains: "pinterest." }, { hostEquals: "pin.it" }],
 });
+limitesCompter();

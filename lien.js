@@ -66,9 +66,10 @@
   };
   const nettoyer = () => history.replaceState(history.state, "", location.href.replace(/[#&]lien=[^&]*$/, ""));
 
-  // pas de filtre « url » : Chrome y ignore ce qui suit le #
-  chrome.webNavigation.onBeforeNavigate.addListener((d) => {
-    const m = d.frameId === 0 && d.url.match(MARQUE);
+  // Annoncée par lien-arrive.js, posé seulement dans une page qui porte la marque : les filtres de webNavigation
+  // ignorent ce qui suit le #, et sans filtre l'extension se réveillait à chaque page et à chaque cadre.
+  function arrivee(d) {
+    const m = d.url.match(MARQUE);
     if (!m) return;
     const [t, episode] = [+m[1], m[2] && decodeURIComponent(m[2])];
     const prise = self.repriseLien?.(d.tabId, d.url, t, episode);
@@ -79,9 +80,13 @@
       if (!prise) partout(d.tabId, caler, [t]);
     };
     chrome.webNavigation.onCompleted.addListener(pret);
-  });
+  }
 
   chrome.runtime.onMessage.addListener((m, sender, reponse) => {
+    if (sender.id === chrome.runtime.id && m?.type === "lienArrive" && sender.tab && !sender.frameId) {
+      arrivee({ tabId: sender.tab.id, url: String(m.url) });
+      return false;
+    }
     if (sender.id !== chrome.runtime.id || (m?.type !== "lienVoir" && m?.type !== "lienEnvoyer")) return false;
     (m.type === "lienVoir" ? voir() : envoyer(String(m.vers))).then(reponse, () => reponse(null));
     return true;

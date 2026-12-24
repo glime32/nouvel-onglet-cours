@@ -105,7 +105,8 @@
 
   // Helium oublie l'alarme quand il se ferme : refaite au réveil, avec l'onglet affiché de chaque fenêtre
   async function demarrer() {
-    if (!(await lire()).rangJours) return;
+    if (!(await lire()).rangJours) return chrome.tabs.onUpdated.removeListener(ouvertDerriere);
+    chrome.tabs.onUpdated.addListener(ouvertDerriere);
     if (!(await chrome.alarms.get(ALARME))) await chrome.alarms.create(ALARME, { delayInMinutes: 1, periodInMinutes: 60 });
     const { rangDevant = {} } = await chrome.storage.session.get("rangDevant");
     for (const t of await chrome.tabs.query({ active: true })) rangDevant[t.windowId] ??= t.id;
@@ -116,6 +117,7 @@
     await chrome.storage.local.set({ rangJours: jours });
     if (!jours) {
       await chrome.alarms.clear(ALARME);
+      chrome.tabs.onUpdated.removeListener(ouvertDerriere);
       await chrome.storage.local.remove("rangVus");
       await chrome.storage.session.remove("rangDevant");
     } else await demarrer();
@@ -169,11 +171,13 @@
     })
   );
 
-  // ouvert derrière et jamais montré : noté dès que la page est là
-  chrome.tabs.onUpdated.addListener((id, info, t) => {
+  // ouvert derrière et jamais montré : noté dès que la page est là. Écoute retirée tant que le rangement est éteint :
+  // elle réveillait l'extension à chaque page.
+  function ouvertDerriere(id, info, t) {
     if (info.status !== "complete" || t.active || !/^https?:/.test(t.url || "")) return;
     enFile(async () => (await lire()).rangJours && noter(id));
-  });
+  }
+  chrome.tabs.onUpdated.addListener(ouvertDerriere);
 
   chrome.runtime.onMessage.addListener((m, sender, reponse) => {
     if (sender.id !== chrome.runtime.id || !["rangRegler", "rangRouvrir"].includes(m?.type)) return false;
