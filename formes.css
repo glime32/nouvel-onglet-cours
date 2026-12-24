@@ -97,7 +97,7 @@
 
 /* Fenêtre basse : trois colonnes font une rangée de plus, tout se resserre pour garder les échéances à l'écran */
 @media (max-height: 860px) {
-  [data-page="cartes"]:not([data-forme="astrolabe"]) #ecran-raccourcis {
+  [data-page="cartes"][data-forme] #ecran-raccourcis {
     .topbar { height: clamp(44px, 8vh, 72px); }
     .top__body { row-gap: clamp(8px, 1.7vh, 14px); padding-bottom: 4px; }
     .tache { min-height: 34px; }
@@ -111,7 +111,9 @@
     .infos { gap: 8px 18px; padding-bottom: 0; }
     .cue { min-height: 0; margin-bottom: 2px; padding-block: 2px; }
   }
-  [data-page="cartes"]:not([data-forme="astrolabe"]) #ecran-raccourcis:has(#tache:not([hidden])) .shortcuts .swatch { height: clamp(44px, 7.2vh, 62px); }
+  [data-page="cartes"][data-forme] #ecran-raccourcis:has(#tache:not([hidden])) .shortcuts .swatch { height: clamp(44px, 7.2vh, 62px); }
+  /* les étoiles des coins, plus petites, ne se touchent plus d'une rangée à l'autre */
+  [data-page="cartes"][data-forme="astrolabe"] #ecran-raccourcis .shortcuts .swatch { border-image-width: 18px; border-image-outset: 7.2px; }
 }
 
 /* ---------- Horloge : un raccourci par heure ---------- */
