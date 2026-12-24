@@ -68,23 +68,18 @@
 
   // Annoncée par lien-arrive.js, posé seulement dans une page qui porte la marque : les filtres de webNavigation
   // ignorent ce qui suit le #, et sans filtre l'extension se réveillait à chaque page et à chaque cadre.
-  function arrivee(d) {
-    const m = d.url.match(MARQUE);
-    if (!m) return;
-    const [t, episode] = [+m[1], m[2] && decodeURIComponent(m[2])];
-    const prise = self.repriseLien?.(d.tabId, d.url, t, episode);
-    const pret = (f) => {
-      if (f.tabId !== d.tabId || f.frameId !== 0) return;
-      chrome.webNavigation.onCompleted.removeListener(pret);
-      chrome.scripting.executeScript({ target: { tabId: d.tabId }, func: nettoyer }).catch(() => {});
-      if (!prise) partout(d.tabId, caler, [t]);
-    };
-    chrome.webNavigation.onCompleted.addListener(pret);
+  function arrivee(type, tabId, url, prise) {
+    const m = url.match(MARQUE);
+    if (!m) return false;
+    if (type === "lienArrive") return !!self.repriseLien?.(tabId, url, +m[1], m[2] && decodeURIComponent(m[2]));
+    chrome.scripting.executeScript({ target: { tabId }, func: nettoyer }).catch(() => {});
+    if (!prise) partout(tabId, caler, [+m[1]]);
+    return true;
   }
 
   chrome.runtime.onMessage.addListener((m, sender, reponse) => {
-    if (sender.id === chrome.runtime.id && m?.type === "lienArrive" && sender.tab && !sender.frameId) {
-      arrivee({ tabId: sender.tab.id, url: String(m.url) });
+    if (sender.id === chrome.runtime.id && ["lienArrive", "lienPret"].includes(m?.type) && sender.tab && !sender.frameId) {
+      reponse(arrivee(m.type, sender.tab.id, String(m.url), m.prise));
       return false;
     }
     if (sender.id !== chrome.runtime.id || (m?.type !== "lienVoir" && m?.type !== "lienEnvoyer")) return false;
