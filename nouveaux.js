@@ -20,7 +20,7 @@
     const p = document.createElement("span");
     p.className = "piece__nouveaux";
     p.textContent = noms.length === 1 ? "1 nouveau fichier" : noms.length + " nouveaux fichiers";
-    a.querySelector(".piece__paper").append(p);
+    a.querySelector(".piece__text").append(p);
     a.title = noms.slice(0, 10).join("\n") + (noms.length > 10 ? `\net ${noms.length - 10} autres` : "");
   }
 
