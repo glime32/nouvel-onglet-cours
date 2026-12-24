@@ -75,9 +75,9 @@ chrome.storage.onChanged.addListener((ch, zone) => {
 afficher();
 
 // Forme de la page Nouvel onglet, lue par formes.js : les onglets ouverts changent tout de suite
-const FORMES = { "": "Celle d'aujourd'hui", cartes: "Cartes gravées", horloge: "Horloge", arches: "Portes en arche" };
+const FORMES = { cartes: "Cartes gravées", horloge: "Horloge", arches: "Portes en arche", "": "La page d'avant" };
 function montrerFormes() {
-  const voulue = localStorage.getItem("forme-page") || "";
+  const voulue = localStorage.getItem("forme-page") ?? "cartes";
   for (const b of $("l-forme").querySelectorAll("button")) {
     const choisie = b.dataset.forme === voulue;
     b.setAttribute("aria-pressed", choisie);

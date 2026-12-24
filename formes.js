@@ -1,5 +1,5 @@
-// Forme de l'écran des raccourcis : cartes gravées, horloge ou portes en arche. Éteinte au départ.
-// Le choix se fait dans le menu de l'icône (youtube.js) et vit dans localStorage, lu avant le premier affichage.
+// Forme de l'écran des raccourcis : cartes gravées (au départ), horloge ou portes en arche.
+// Le choix se fait dans le menu de l'icône (youtube.js) et vit dans localStorage, lu avant le premier affichage ; vide : la page d'avant.
 // Les ornements ne sortent qu'avec un thème dont --forme vaut « astrolabe » ; les autres thèmes restent sobres.
 (() => {
   const CLE = "forme-page";
@@ -86,16 +86,17 @@
   /* ---------- Décors ---------- */
   function fond(C) {
     if (!C.silver) return "";
-    const cale = forme === "cartes" ? "xMaxYMid slice" : "xMidYMid slice";
-    let s;
+    let s, devant = "";
     if (forme === "cartes") {
-      s = poussiere(1600, 1000, 60, C.or, 11) + astrolabe(1500, 520, 430, C) + [480, 540, 546, 660].map((r, i) => cercle(1500, 520, r, C.laiton, i === 1 ? 1.4 : .8, .6)).join("");
+      s = poussiere(1600, 1000, 60, C.or, 11);
+      // entier en hauteur : sur un écran large, le croissant montait sous la date
+      devant = svg(1600, 1000, astrolabe(1500, 520, 430, C) + [480, 540, 546, 660].map((r, i) => cercle(1500, 520, r, C.laiton, i === 1 ? 1.4 : .8, .6)).join(""), 'preserveAspectRatio="xMaxYMid meet"');
     } else if (forme === "horloge") {
       s = poussiere(1600, 1000, 70, C.or, 23, (x, y) => Math.hypot(x - 800, y - 500) > 450) + engrenage(210, 800, 250, 34, C.laiton, .3) + engrenage(1420, 210, 210, 30, C.laiton, .3) + engrenage(1470, 860, 130, 24, C.laiton, .24);
     } else {
       s = poussiere(1600, 1000, 60, C.or, 31, (x, y) => y < 190 || y > 860);
     }
-    return svg(1600, 1000, s, `preserveAspectRatio="${cale}"`);
+    return svg(1600, 1000, s, 'preserveAspectRatio="xMidYMid slice"') + devant;
   }
 
   function cadran(C) {
@@ -170,7 +171,7 @@
   }
 
   function appliquer() {
-    const voulue = localStorage.getItem(CLE);
+    const voulue = localStorage.getItem(CLE) ?? "cartes";
     forme = assezGrand.matches && FORMES.includes(voulue) ? voulue : null;
     if (forme) racine.dataset.page = forme;
     else delete racine.dataset.page;
