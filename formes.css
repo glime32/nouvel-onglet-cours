@@ -57,6 +57,19 @@
 [data-page] #ecran-raccourcis .tiroir__title { font-weight: var(--gras); font-stretch: 100%; font-size: .85rem; letter-spacing: .02em; text-transform: none; }
 [data-page] #ecran-raccourcis .tiroir__title::after { background: var(--laiton); height: 1px; }
 [data-page] #ecran-raccourcis .cue { margin-bottom: 8px; }
+[data-page] #ecran-raccourcis .tache :is(input, .tache__texte) { font-weight: var(--gras); }
+[data-page] #ecran-raccourcis .tache__coche { border-radius: 6px; }
+
+[data-page="cartes"] #ecran-raccourcis .tache { grid-column: 1 / -1; margin: 0; }
+[data-page="cartes"] #ecran-raccourcis .tache { min-height: 40px; }
+[data-page="cartes"] #ecran-raccourcis:has(#tache:not([hidden])) .shortcuts .swatch { height: clamp(56px, 7.6vh, 82px); }
+[data-page="horloge"] #ecran-raccourcis .tache { position: absolute; top: 72px;left: calc((var(--s) - 100vw) / 2 + 40px); width: calc((100vw - var(--s)) / 2 - 70px); margin: 0; align-items: flex-start; }
+[data-page="horloge"] #ecran-raccourcis .tache :is(input, .tache__texte) { font-size: clamp(1.4rem, 2vw, 2.1rem); }
+[data-page="arches"] #ecran-raccourcis .tache { justify-content: center; margin: 0 var(--bord) 14px; min-height: 44px; }
+[data-page="arches"] #ecran-raccourcis .tache .tache__texte { flex: 0 1 auto; }
+[data-page="arches"] #ecran-raccourcis .tache__champ { flex: 0 1 520px; text-align: center; }
+[data-page="arches"] #ecran-raccourcis:has(#tache:not([hidden])) { --l: min((100vw - 289px) / 8, 15vh); }
+[data-page="arches"] #ecran-raccourcis:has(#tache:not([hidden])):has(#echeances:not([hidden])) { --l: min((100vw - 289px) / 8, 13.6vh); }
 
 /* ---------- Cartes gravées ---------- */
 [data-page="cartes"] #ecran-raccourcis .top__body {

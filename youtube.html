@@ -13,6 +13,7 @@
   <script src="theme.js" defer></script>
   <script src="youtube.js" defer></script>
   <script src="lien-menu.js" defer></script>
+  <script src="onglets-ranges-menu.js" defer></script>
 </head>
 <body class="menu">
   <main class="menu__corps" id="corps">
@@ -36,6 +37,23 @@
         <h2 class="group__name" id="t-forme">Forme du nouvel onglet</h2>
       </div>
       <ul class="chaines" id="l-forme"></ul>
+    </section>
+
+    <section class="swatch--bleu" aria-labelledby="t-rang">
+      <div class="group__head">
+        <span class="group__tile" aria-hidden="true"><svg class="ico"><use href="#i-star"/></svg></span>
+        <h2 class="group__name" id="t-rang">Ranger les vieux onglets</h2>
+      </div>
+      <ul class="chaines" id="l-rang-choix"></ul>
+    </section>
+
+    <section class="swatch--bleu" id="t-rang-liste" aria-labelledby="t-ranges" hidden>
+      <div class="group__head">
+        <span class="group__tile" aria-hidden="true"><svg class="ico"><use href="#i-star"/></svg></span>
+        <h2 class="group__name" id="t-ranges">Onglets rangés</h2>
+        <span class="group__count" id="n-rang">0</span>
+      </div>
+      <ul class="chaines" id="l-rang"></ul>
     </section>
 
     <section class="swatch--violet" aria-labelledby="t-yt">

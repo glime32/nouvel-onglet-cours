@@ -3,11 +3,14 @@
  * Helium envoie {"cmd":"calme","jusqua":"2026,11,9,10,42,0"} au début d'un bloc
  * de travail et {"cmd":"bruit"} à la fin. On écrit la clé Until du groupe
  * DoNotDisturb de plasmanotifyrc, comme le fait le bouton « Ne pas déranger ».
+ * Le démon du casque est prévenu aussi : « musique de fond » pendant la séance, s'il l'a allumée.
  *
  * cc -O2 -Wall -o nouvel-onglet-calme calme.c
  */
+#include <fcntl.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -44,6 +47,18 @@ static int lancer(char *const argv[]) {
   return WIFEXITED(st) && WEXITSTATUS(st) == 0;
 }
 
+/* Sans attendre : la réponse à Helium ne dépend pas du casque. */
+static void casque(const char *quoi) {
+  if (fork() != 0) return;
+  setsid();
+  int nul = open("/dev/null", O_RDWR);
+  if (nul >= 0) { dup2(nul, 0); dup2(nul, 1); dup2(nul, 2); }
+  char outil[4096];
+  snprintf(outil, sizeof outil, "%s/.local/bin/casque-sony", getenv("HOME") ? getenv("HOME") : "");
+  execl(outil, "casque-sony", "seance", quoi, (char *)NULL);
+  _exit(127);
+}
+
 /* "jusqua":"…" ne doit contenir que des chiffres et des virgules */
 static int date_de(const char *msg, char *out, size_t n) {
   const char *p = strstr(msg, "\"jusqua\":\"");
@@ -72,10 +87,12 @@ int main(void) {
       char *argv[] = {"kwriteconfig6", "--file", "plasmanotifyrc", "--group", "DoNotDisturb",
                       "--key", "Until", date, "--notify", NULL};
       ok = lancer(argv);
+      casque("debut");
     } else if (strstr(msg, "\"cmd\":\"bruit\"")) {
       char *argv[] = {"kwriteconfig6", "--file", "plasmanotifyrc", "--group", "DoNotDisturb",
                       "--key", "Until", "--delete", "--notify", NULL};
       ok = lancer(argv);
+      casque("fin");
     }
     repondre(ok);
   }

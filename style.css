@@ -552,6 +552,20 @@ button.swatch {
 .echeances .swatch__kicker { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .echeances__vide { grid-column: 1 / -1; font-size: .95rem; }
 
+/* ---------- La tâche du jour ---------- */
+.tache { display: flex; align-items: center; gap: 18px; min-height: 58px; margin-bottom: clamp(16px, 3vh, 30px); }
+.tache[hidden] { display: none; }
+.tache :is(input, button) { font-family: var(--f-serif); color: var(--head); background: none; border: 0; padding: 0; }
+.tache :is(.tache__champ, .tache__texte) { flex: 1; min-width: 0; font-size: clamp(1.6rem, 1rem + 1.6vw, 2.5rem); line-height: 1.15; text-align: left; overflow-wrap: anywhere; }
+.tache__champ { border-bottom: 2px solid var(--edge) !important; padding-bottom: 6px !important; }
+.tache__champ:focus { outline: none; border-bottom-color: var(--violet-hi) !important; }
+.tache__champ::placeholder { color: color-mix(in srgb, var(--head) 40%, transparent); }
+.tache__texte { cursor: text; }
+.tache .tache__coche { flex: none; width: 38px; height: 38px; border: 2px solid var(--violet-hi); border-radius: 10px; display: grid; place-items: center; cursor: pointer; }
+.tache__coche::after { content: ""; width: 10px; height: 19px; margin-top: -4px; border: solid var(--black); border-width: 0 3px 3px 0; rotate: 45deg; }
+.tache.is-faite .tache__coche { background: var(--violet-hi); }
+.tache.is-faite .tache__texte { opacity: .45; text-decoration: line-through; }
+
 /* ---------- Le volet du portfolio entre les deux écrans ---------- */
 .wipe {
   --wipe: var(--violet);
