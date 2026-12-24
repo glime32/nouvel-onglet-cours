@@ -84,13 +84,20 @@
   }
 
   /* ---------- Décors ---------- */
+  // L'astrolabe des thèmes unis : la couleur sur les traits, un croissant sombre, chiffres gris
+  function sobre(C) {
+    const noir = getComputedStyle(racine).getPropertyValue("--black").trim();
+    const part = (n) => `color-mix(in srgb, ${C.or} ${n}%, ${noir})`;
+    return { ...C, or: part(75), clair: C.texte2, chiffres: C.texte2, lune: part(28), fond: noir, email: part(20), email2: part(75), email3: noir, soleil: C.or };
+  }
   function fond(C) {
-    if (!C.silver) return "";
+    if (!C.silver && forme !== "cartes") return "";
     let s, devant = "";
     if (forme === "cartes") {
-      s = poussiere(1600, 1000, 60, C.or, 11);
+      s = C.silver ? poussiere(1600, 1000, 60, C.or, 11) : "";
+      const A = C.silver ? C : sobre(C);
       // entier en hauteur : sur un écran large, le croissant montait sous la date
-      devant = svg(1600, 1000, astrolabe(1500, 520, 430, C) + [480, 540, 546, 660].map((r, i) => cercle(1500, 520, r, C.laiton, i === 1 ? 1.4 : .8, .6)).join(""), 'preserveAspectRatio="xMaxYMid meet"');
+      devant = svg(1600, 1000, astrolabe(1500, 520, 430, A) + [480, 540, 546, 660].map((r, i) => cercle(1500, 520, r, A.laiton, i === 1 ? 1.4 : .8, .6)).join(""), 'preserveAspectRatio="xMaxYMid meet"');
     } else if (forme === "horloge") {
       s = poussiere(1600, 1000, 70, C.or, 23, (x, y) => Math.hypot(x - 800, y - 500) > 450) + engrenage(210, 800, 250, 34, C.laiton, .3) + engrenage(1420, 210, 210, 30, C.laiton, .3) + engrenage(1470, 860, 130, 24, C.laiton, .24);
     } else {

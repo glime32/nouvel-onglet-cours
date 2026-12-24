@@ -89,11 +89,30 @@
 [data-page="cartes"] #ecran-raccourcis .pdfq__champ { width: 100%; }
 [data-page="cartes"]:not([data-forme="astrolabe"]) #ecran-raccourcis .shortcuts .swatch:is(:hover, :focus-visible) { border-color: var(--violet-hi); }
 
-[data-page="cartes"][data-forme="astrolabe"] #ecran-raccourcis .top__body { grid-template-columns: repeat(3, minmax(0, 1fr)); width: 61.3vw; padding-right: 0; }
+[data-page="cartes"] #ecran-raccourcis .top__body { grid-template-columns: repeat(3, minmax(0, 1fr)); width: 61.3vw; padding-right: 0; }
 [data-page="cartes"][data-forme="astrolabe"] #ecran-raccourcis .section-title { font-size: clamp(2.4rem, 5.6vh, 3.25rem); gap: 22px; }
 [data-page="cartes"][data-forme="astrolabe"] #ecran-raccourcis .section-title::after { display: block; flex: none; width: 330px; height: 28px; border-radius: 0; background: var(--filet-long); }
 [data-page="cartes"][data-forme="astrolabe"] #ecran-raccourcis .shortcuts .swatch { border-color: transparent; border-radius: 0; border-image: var(--carte) 30 fill / 30px / 12px; background: none; }
-[data-page="cartes"][data-forme="astrolabe"] #ecran-raccourcis .infos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+[data-page="cartes"] #ecran-raccourcis .infos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+/* Fenêtre basse : trois colonnes font une rangée de plus, tout se resserre pour garder les échéances à l'écran */
+@media (max-height: 860px) {
+  [data-page="cartes"]:not([data-forme="astrolabe"]) #ecran-raccourcis {
+    .topbar { height: clamp(44px, 8vh, 72px); }
+    .top__body { row-gap: clamp(8px, 1.7vh, 14px); padding-bottom: 4px; }
+    .tache { min-height: 34px; }
+    .tache :is(input, .tache__texte) { font-size: 1.5rem; }
+    .tache .tache__coche { width: 30px; height: 30px; }
+    .section-title { margin-bottom: 0; font-size: clamp(1.6rem, 4.4vh, 2.3rem); }
+    .shortcuts .swatch { height: clamp(46px, 8vh, 68px); }
+    .pdfq__champ { height: 32px; }
+    .tiroir__title { margin-bottom: 8px; }
+    .echeances .swatch--small { --tile: 42px; }
+    .infos { gap: 8px 18px; padding-bottom: 0; }
+    .cue { min-height: 0; margin-bottom: 2px; padding-block: 2px; }
+  }
+  [data-page="cartes"]:not([data-forme="astrolabe"]) #ecran-raccourcis:has(#tache:not([hidden])) .shortcuts .swatch { height: clamp(44px, 7.2vh, 62px); }
+}
 
 /* ---------- Horloge : un raccourci par heure ---------- */
 [data-page="horloge"] #ecran-raccourcis { --s: min(100vh - 92px, 50vw); --u: calc(var(--s) / 900); grid-template-rows: 1fr auto; }

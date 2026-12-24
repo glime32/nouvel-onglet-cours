@@ -63,8 +63,9 @@ function astrolabe(cx, cy, R, C) {
   let s = engrenage(cx - R * .75, cy - R * .5, R * .55, 34, C.laiton, .28) + engrenage(cx + R * .42, cy - R * .92, R * .3, 26, C.laiton, .34) + engrenage(cx + R * .6, cy + R * .95, R * .34, 28, C.laiton, .22);
   // croissant : grand disque moins un disque décalé
   const r2 = R * .93, dx = -R * .105;
-  s += `<path fill="${C.or}" fill-rule="evenodd" d="M${cx - R} ${cy}a${R} ${R} 0 1 0 ${2 * R} 0a${R} ${R} 0 1 0 ${-2 * R} 0ZM${cx + dx - r2} ${cy}a${r2} ${r2} 0 1 0 ${2 * r2} 0a${r2} ${r2} 0 1 0 ${-2 * r2} 0Z"/>`;
-  s += cercle(cx, cy, R * .985, C.clair, .8, .7) + `<circle cx="${cx + dx}" cy="${cy}" r="${r2}" fill="#050505"/>`;
+  const fond = C.fond || "#050505";
+  s += `<path fill="${C.lune || C.or}" fill-rule="evenodd" d="M${cx - R} ${cy}a${R} ${R} 0 1 0 ${2 * R} 0a${R} ${R} 0 1 0 ${-2 * R} 0ZM${cx + dx - r2} ${cy}a${r2} ${r2} 0 1 0 ${2 * r2} 0a${r2} ${r2} 0 1 0 ${-2 * r2} 0Z"/>`;
+  s += cercle(cx, cy, R * .985, C.clair, .8, .7) + `<circle cx="${cx + dx}" cy="${cy}" r="${r2}" fill="${fond}"/>`;
   const x = cx + dx * 1.6;
   s += pointilles(x, cy, R * .845, 120, C.or, .9) + cercle(x, cy, R * .8, C.laiton, 1);
   // couronne d'émail
@@ -79,13 +80,13 @@ function astrolabe(cx, cy, R, C) {
   signes.forEach((t, i) => {
     if (i % 3 === 2) return; // la place des médaillons
     const a = -Math.PI / 2 + (i + 1) * Math.PI / 6, p = pol(x, cy, R * .575, a);
-    s += `<text x="${f1(p[0])}" y="${f1(p[1])}" transform="rotate(${f1(a * 180 / Math.PI + 90)} ${f1(p[0])} ${f1(p[1])})" text-anchor="middle" dominant-baseline="central" fill="${C.or}" font-size="${f1(R * .085)}" font-weight="500">${t}</text>`;
+    s += `<text x="${f1(p[0])}" y="${f1(p[1])}" transform="rotate(${f1(a * 180 / Math.PI + 90)} ${f1(p[0])} ${f1(p[1])})" text-anchor="middle" dominant-baseline="central" fill="${C.chiffres || C.or}" font-size="${f1(R * .085)}" font-weight="500">${t}</text>`;
   });
   s += cercle(x, cy, R * .48, C.or, 1.2) + graduations(x, cy, R * .485, R * .505, 120, C.laiton, .9) + graduations(x, cy, R * .485, R * .52, 24, C.or, 1.2);
   // rosace de cercles, comme un astrolabe
   for (let i = 0; i < 6; i++) { const p = pol(x, cy, R * .2, i * Math.PI / 3); s += cercle(f1(p[0]), f1(p[1]), R * .2, C.laiton, .9, .8); }
   s += cercle(x, cy, R * .4, C.or, 1) + cercle(x, cy, R * .385, C.laiton, .7);
-  s += `<circle cx="${x}" cy="${cy}" r="${R * .13}" fill="#050505" stroke="${C.or}" stroke-width="1.2"/>`;
+  s += `<circle cx="${x}" cy="${cy}" r="${R * .13}" fill="${fond}" stroke="${C.or}" stroke-width="1.2"/>`;
   let rais = '';
   for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8, p = pol(x, cy, R * (i % 2 ? .092 : .112), a), g = pol(x, cy, R * .06, a - .17), e = pol(x, cy, R * .06, a + .17); rais += `<path d="${chemin([g, p, e])}Z"/>`; }
   s += `<g fill="${C.or}">${rais}</g><circle cx="${x}" cy="${cy}" r="${R * .05}" fill="${C.soleil}"/>`;
