@@ -70,6 +70,7 @@ async function verifMoodleDuJour() {
     const connus = moodleConnus || {};
     const ranges = new Set(Object.keys(telecharges).map(sansRevision));
     const manque = [];
+    const ajouts = {};
     for (const g of (self.NOUVEL_ONGLET || {}).groupes || []) {
       for (const c of g.cours || []) {
         if (!c.id) continue;
@@ -80,20 +81,32 @@ async function verifMoodleDuJour() {
           const change = avant !== undefined && f.taille && avant && f.taille !== avant;
           if (avant !== undefined && !change) continue;
           connus[cle] = f.taille;
+          const nom = nomPropre(decodeURIComponent(f.url.split("/").pop()));
+          if (!depart && NOUVEL_ONGLET.nouveaux) (ajouts["nouveaux-" + c.id] ||= {})[cle] = nom + (change ? " (changé)" : "");
           if (depart) telecharges[f.url] = telecharges[f.url] || Date.now();
           if (depart || (!change && ranges.has(cle)) || telecharges[f.url]) continue;
-          const nom = nomPropre(decodeURIComponent(f.url.split("/").pop()));
           manque.push({ cours: c.titre || c.court || c.code, id: c.id, nom: (f.sous ? nomPropre(f.sous) + "/" : "") + nom, change: !!change, taille: f.taille });
         }
       }
     }
     if (depart) await chrome.storage.local.set({ telecharges: { ...(await chrome.storage.local.get("telecharges")).telecharges, ...telecharges } });
     await chrome.storage.local.set({ moodleConnus: connus, verifJour: Date.now(), verifBilan: { quand: Date.now(), depart, manque } });
+    const dejaLa = await chrome.storage.local.get(Object.keys(ajouts));
+    for (const cle in ajouts) await chrome.storage.local.set({ [cle]: { ...dejaLa[cle], ...ajouts[cle] } });
     if (manque.length) annoncerManque(manque);
   } finally {
     verifEnCours = false;
   }
 }
+
+// page Moodle d'un cours ouverte : ses fichiers ne sont plus nouveaux
+chrome.webNavigation.onCompleted.addListener(
+  (d) => {
+    const id = new URL(d.url).searchParams.get("id");
+    if (d.frameId === 0 && id) chrome.storage.local.remove("nouveaux-" + id);
+  },
+  { url: [{ hostEquals: "moodle.umontpellier.fr", pathEquals: "/course/view.php" }] }
+);
 
 function annoncerManque(manque) {
   const parCours = new Map();

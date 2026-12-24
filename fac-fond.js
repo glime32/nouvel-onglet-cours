@@ -1,7 +1,8 @@
 /* Fac, côté fond : range les fichiers du bouton « Tout télécharger », et garde
    Moodle et Prose connectés (toutes les 20 min, au démarrage et au retour devant
    le PC, pour un site utilisé dans les 7 derniers jours). Sans visite depuis plus
-   longtemps, Moodle est quand même lu une fois par jour, pour les échéances seulement.
+   longtemps, Moodle est quand même lu une fois par jour, pour les échéances
+   (et les nouveaux fichiers si « nouveaux » est allumé dans cours.js).
    Session vivante : on la « touche ». Session morte : on repasse par CAS sans
    rien afficher, avec tes identifiants de ~/.config/fac/identifiants si CAS les
    redemande. Un refus de CAS arrête tout essai automatique pendant 24 h. */
@@ -323,6 +324,7 @@ async function rafraichir(par, forcee = false) {
     if (CONNECTEE.includes(bilan.moodle)) {
       const lues = echeancesMoodle();
       if (suivi) lues.then(pdfsDuJour).catch(() => {}).then(verifMoodleDuJour);
+      else if ((self.NOUVEL_ONGLET || {}).nouveaux) lues.then(verifMoodleDuJour);
     }
     // au réveil, le Wi-Fi n'est souvent pas encore là : un seul nouvel essai 30 s plus tard
     if (par !== "reessai" && Object.values(bilan).includes("injoignable")) chrome.alarms.create("fac-reessai", { delayInMinutes: 0.5 });

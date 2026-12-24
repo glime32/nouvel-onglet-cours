@@ -448,6 +448,19 @@ button.swatch {
 .piece:is(:hover, :focus-visible) .art__b { transform: none; opacity: 0; }
 .piece:is(:hover, :focus-visible) .art__c { color: var(--c); }
 
+.piece__nouveaux {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--c);
+  color: var(--black);
+  font-weight: 800;
+  font-size: .72rem;
+  line-height: 1.4;
+}
+
 .piece__text { display: grid; gap: 1px; padding: 8px 4px 0; }
 .piece__title { font-family: var(--f-serif); font-size: clamp(1.02rem, .85rem + .45vw, 1.24rem); line-height: 1.12; color: var(--head); }
 .piece__meta { font-weight: 750; font-size: .78rem; font-stretch: 108%; color: var(--c); }
