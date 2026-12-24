@@ -77,7 +77,7 @@ chrome.runtime.onMessageExternal.addListener((m, sender, reponse) => {
 });
 
 async function connecterFond() {
-  if (enCours) return { ok: false };
+  if (enCours) return { ok: false, etat: "déjà en cours" };
   enCours = true;
   const debut = Date.now();
   try {
@@ -86,7 +86,7 @@ async function connecterFond() {
     if (k) await chrome.storage.local.set({ sesskey: k });
     await chrome.storage.local.set({ facBilan: { moodle: c.etat, pour: "page Connexion", quand: Date.now() } });
     noterConnexion("page_connexion", { moodle: c.etat }, debut);
-    return { ok: c.ok, url: c.url };
+    return { ok: c.ok, url: c.url, etat: c.etat };
   } finally {
     enCours = false;
   }
@@ -239,6 +239,7 @@ async function moodle(forcee, seulementCas = false) {
         method: "POST",
         credentials: "include",
         cache: "no-store",
+        signal: AbortSignal.timeout(25000),
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify([{ index: 0, methodname: "core_session_touch", args: {} }])
       });
@@ -251,7 +252,7 @@ async function moodle(forcee, seulementCas = false) {
   }
   // une redirection = plus connecté
   debut = Date.now();
-  const essai = await fetch(`${MOODLE_URL}/my/`, { credentials: "include", cache: "no-store", redirect: "manual" }).catch(() => null);
+  const essai = await fetch(`${MOODLE_URL}/my/`, { credentials: "include", cache: "no-store", redirect: "manual", signal: AbortSignal.timeout(25000) }).catch(() => null);
   etape("accueil", debut, essai);
   if (essai && essai.type !== "opaqueredirect" && essai.ok) {
     const p = await passer(`${MOODLE_URL}/my/`, true);
@@ -305,6 +306,15 @@ async function prose(forcee) {
   return (await connexion(PROSE, forcee)).etat;
 }
 
+// Helium refuse la redirection vers la page « Connexion… » quand la visite ne part pas de Moodle
+// (une autre extension, un lien d'un autre site) : l'extension l'ouvre alors elle-même.
+chrome.webNavigation.onErrorOccurred.addListener((d) => {
+  const page = chrome.runtime.getURL("connexion.html");
+  if (d.frameId !== 0 || d.url !== page || d.error !== "net::ERR_BLOCKED_BY_CLIENT") return;
+  journal.noter("page_connexion_rouverte");
+  chrome.tabs.update(d.tabId, { url: page }).catch(() => {});
+});
+
 let enCours = false;
 async function rafraichir(par, forcee = false) {
   if (enCours) return;
@@ -317,6 +327,8 @@ async function rafraichir(par, forcee = false) {
     const duJour = !suivi && Date.now() - (echeances ? echeances.quand : 0) > 20 * 3600e3 && Date.now() - echeancesEssai > 3 * 3600e3;
     if (duJour) await chrome.storage.local.set({ echeancesEssai: Date.now() });
     if (suivi || duJour) bilan.moodle = await moodle(forcee);
+    // réseau absent : cet essai ne compte pas, sinon Moodle attendrait 3 h
+    if (duJour && bilan.moodle === "injoignable") await chrome.storage.local.set({ echeancesEssai });
     if (forcee || Date.now() - vuProse < RECENT) bilan.prose = await prose(forcee);
     await chrome.storage.local.set({ facBilan: { ...bilan, quand: Date.now() } });
     if (Object.keys(bilan).length) noterConnexion(par, bilan, debut);

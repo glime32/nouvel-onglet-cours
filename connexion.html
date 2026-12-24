@@ -6,10 +6,15 @@
 <style>
   html, body { height: 100%; margin: 0; background: #000; color: #ebebeb; font: 16px/1.4 sans-serif; }
   body { display: grid; place-items: center; }
+  main { text-align: center; padding: 0 16px; }
+  button { font: inherit; color: inherit; background: #000; border: 1px solid #ebebeb; border-radius: 6px; padding: 6px 16px; cursor: pointer; }
 </style>
 </head>
 <body>
-<p>Connexion à Moodle…</p>
+<main>
+<p id="etat" role="status">Connexion à Moodle…</p>
+<button id="reessayer" type="button" hidden>Réessayer</button>
+</main>
 <script src="connexion.js"></script>
 </body>
 </html>
