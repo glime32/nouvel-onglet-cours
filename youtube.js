@@ -73,3 +73,27 @@ chrome.storage.onChanged.addListener((ch, zone) => {
   if (zone === "local" && (ch.ytChaines || ch.ytCle || ch.ytErreur)) afficher();
 });
 afficher();
+
+// Forme de la page Nouvel onglet, lue par formes.js : les onglets ouverts changent tout de suite
+const FORMES = { "": "Celle d'aujourd'hui", cartes: "Cartes gravées", horloge: "Horloge", arches: "Portes en arche" };
+function montrerFormes() {
+  const voulue = localStorage.getItem("forme-page") || "";
+  for (const b of $("l-forme").querySelectorAll("button")) {
+    const choisie = b.dataset.forme === voulue;
+    b.setAttribute("aria-pressed", choisie);
+    b.querySelector(".chaine__etat").textContent = choisie ? "Choisie" : "";
+  }
+}
+for (const [forme, titre] of Object.entries(FORMES)) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "chaine";
+  b.dataset.forme = forme;
+  b.innerHTML = '<span class="chaine__nom"></span><span class="chaine__etat swatch__kicker"></span>';
+  b.firstChild.textContent = titre;
+  b.addEventListener("click", () => { localStorage.setItem("forme-page", forme); montrerFormes(); });
+  const li = document.createElement("li");
+  li.append(b);
+  $("l-forme").append(li);
+}
+montrerFormes();

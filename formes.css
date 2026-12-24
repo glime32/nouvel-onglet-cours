@@ -1,0 +1,143 @@
+/* Formes de l'écran des raccourcis (formes.js). Sans html[data-page], rien d'ici ne s'applique. */
+
+@font-face {
+  font-family: "Source Serif";
+  src: url("fonts/source-serif.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: block;
+}
+
+.forme-ic { display: none; }
+
+/* ---------- Commun aux trois ---------- */
+[data-page] #ecran-raccourcis {
+  --f-serif: var(--f-sans);
+  --gris: var(--texte2, #8c8c91);
+  --gras: 560;
+  position: relative;
+  isolation: isolate;
+}
+[data-page][data-forme="astrolabe"] #ecran-raccourcis {
+  --f-serif: "Source Serif", Georgia, serif;
+  --f-sans: var(--f-serif);
+  --gras: 600;
+  font-family: var(--f-serif);
+}
+.forme-fond { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.forme-fond svg { width: 100%; height: 100%; }
+
+[data-page] #ecran-raccourcis .topbar { margin: 0; padding: 0 40px; height: 72px; border: 0; background: none; box-shadow: none; }
+[data-page] #ecran-raccourcis .brand__tile { display: none; }
+[data-page] #ecran-raccourcis :is(.brand, .today) { align-items: center; gap: 14px; }
+[data-page] #ecran-raccourcis :is(.brand__name, .today__day) { font-size: 1.05rem; font-weight: var(--gras); font-stretch: 100%; color: var(--head); }
+[data-page] #ecran-raccourcis .today__week { padding: 0; background: none; color: var(--gris); font-weight: 460; font-size: .85rem; font-stretch: 100%; }
+[data-page][data-forme="astrolabe"] #ecran-raccourcis .brand::after,
+[data-page][data-forme="astrolabe"] #ecran-raccourcis .today::before { content: ""; width: 170px; height: 28px; background: var(--filet); }
+[data-page][data-forme="astrolabe"] #ecran-raccourcis .today::before { scale: -1 1; }
+
+[data-page] #ecran-raccourcis .section-title { margin: 0; font-weight: var(--gras); letter-spacing: -.01em; }
+[data-page] #ecran-raccourcis .section-title::after { display: none; }
+
+[data-page] #ecran-raccourcis .shortcuts > li { grid-column: auto; justify-self: stretch; width: auto; min-width: 0; }
+[data-page] #ecran-raccourcis .shortcuts .swatch { position: relative; display: flex; align-items: center; transition: filter .2s, border-color .2s; }
+[data-page] #ecran-raccourcis .shortcuts .swatch__tile { flex: none; height: auto; border: 0; background: none; box-shadow: none; color: var(--violet-hi); translate: none; rotate: none; }
+[data-page] #ecran-raccourcis .shortcuts .swatch__bar { min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; translate: none; }
+[data-page] #ecran-raccourcis .shortcuts .swatch__arrow { display: none; }
+[data-page] #ecran-raccourcis .swatch__kicker { color: var(--gris); font-weight: 460; font-size: .8rem; font-stretch: 100%; letter-spacing: .02em; text-transform: none; }
+[data-page] #ecran-raccourcis .shortcuts .swatch__name { font-weight: var(--gras); }
+[data-page] #ecran-raccourcis .shortcuts .swatch:is(:hover, :focus-visible) { filter: brightness(1.3); }
+[data-page] #ecran-raccourcis .forme-ic { display: block; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+[data-page] #ecran-raccourcis .swatch__tile:has(.forme-ic) > :not(.forme-ic) { display: none; }
+[data-page] #ecran-raccourcis .shortcuts .swatch__tile .ico { rotate: none; }
+
+[data-page] #ecran-raccourcis .echeances :is(.swatch__tile, .swatch__bar) { border: 1px solid var(--laiton); border-radius: 6px; background: var(--black); box-shadow: none; translate: none; rotate: none; }
+[data-page] #ecran-raccourcis .echeances .swatch--small { --tile: 46px; }
+[data-page] #ecran-raccourcis .echeances .swatch__name { font-size: 1.05rem; }
+[data-page] #ecran-raccourcis .echeances .swatch:is(:hover, :focus-visible) :is(.swatch__tile, .swatch__bar) { border-color: var(--violet-hi); }
+[data-page] #ecran-raccourcis .tiroir__title { font-weight: var(--gras); font-stretch: 100%; font-size: .85rem; letter-spacing: .02em; text-transform: none; }
+[data-page] #ecran-raccourcis .tiroir__title::after { background: var(--laiton); height: 1px; }
+[data-page] #ecran-raccourcis .cue { margin-bottom: 8px; }
+
+/* ---------- Cartes gravées ---------- */
+[data-page="cartes"] #ecran-raccourcis .top__body {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(14px, 2.6vh, 24px) 28px;
+  max-width: none;
+  margin: 0;
+  padding: 0 5.6vw 16px;
+}
+[data-page="cartes"] #ecran-raccourcis .shortcuts { display: contents; }
+[data-page="cartes"] #ecran-raccourcis :is(.section-title, .pdfq, .echeances) { grid-column: 1 / -1; margin: 0; }
+[data-page="cartes"] #ecran-raccourcis .section-title { margin-bottom: 6px; }
+[data-page="cartes"] #ecran-raccourcis .shortcuts .swatch { gap: 1.1vw; height: clamp(64px, 9.4vh, 92px); padding: 0 1.5vw; border: 1px solid var(--laiton); border-radius: 6px; background: var(--black); }
+[data-page="cartes"] #ecran-raccourcis .shortcuts .swatch__tile { width: 34px; }
+[data-page="cartes"] #ecran-raccourcis .shortcuts .swatch__name { font-size: clamp(1rem, 1.35vw, 1.6rem); }
+[data-page="cartes"] #ecran-raccourcis .pdfq__champ { width: 100%; }
+[data-page="cartes"]:not([data-forme="astrolabe"]) #ecran-raccourcis .shortcuts .swatch:is(:hover, :focus-visible) { border-color: var(--violet-hi); }
+
+[data-page="cartes"][data-forme="astrolabe"] #ecran-raccourcis .top__body { grid-template-columns: repeat(3, minmax(0, 1fr)); width: 61.3vw; padding-right: 0; }
+[data-page="cartes"][data-forme="astrolabe"] #ecran-raccourcis .section-title { font-size: clamp(2.4rem, 5.6vh, 3.25rem); gap: 22px; }
+[data-page="cartes"][data-forme="astrolabe"] #ecran-raccourcis .section-title::after { display: block; flex: none; width: 330px; height: 28px; border-radius: 0; background: var(--filet-long); }
+[data-page="cartes"][data-forme="astrolabe"] #ecran-raccourcis .shortcuts .swatch { border-color: transparent; border-radius: 0; border-image: var(--carte) 30 fill / 30px / 12px; background: none; }
+[data-page="cartes"][data-forme="astrolabe"] #ecran-raccourcis .infos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+/* ---------- Horloge : un raccourci par heure ---------- */
+[data-page="horloge"] #ecran-raccourcis { --s: min(100vh - 92px, 50vw); --u: calc(var(--s) / 900); grid-template-rows: 1fr auto; }
+[data-page="horloge"] #ecran-raccourcis .topbar { position: absolute; inset: 0 0 auto; }
+[data-page="horloge"] #ecran-raccourcis .top__body { position: relative; place-self: center; width: var(--s); max-width: none; height: var(--s); margin: 12px 0 0; padding: 0; }
+.forme-cadran { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+[data-page="horloge"] #ecran-raccourcis .section-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+[data-page="horloge"] #ecran-raccourcis .shortcuts { display: contents; }
+[data-page="horloge"] #ecran-raccourcis .shortcuts > li {
+  position: absolute;
+  left: calc(50% + sin(var(--a, 0deg)) * 330 * var(--u));
+  top: calc(50% - cos(var(--a, 0deg)) * 330 * var(--u));
+  width: calc(140 * var(--u));
+  translate: -50% -50%;
+}
+[data-page="horloge"] #ecran-raccourcis .shortcuts .swatch { flex-direction: column; gap: calc(8 * var(--u)); text-align: center; }
+[data-page="horloge"] #ecran-raccourcis .shortcuts .swatch__tile { position: relative; width: calc(68 * var(--u)); height: calc(68 * var(--u)); border-radius: 50%; }
+[data-page="horloge"][data-forme="astrolabe"] #ecran-raccourcis .shortcuts .swatch__tile::before { content: ""; position: absolute; inset: calc(-8 * var(--u)) 0 0; z-index: -1; background: var(--medaillon) center / 100% 100%; }
+[data-page="horloge"] #ecran-raccourcis .forme-ic { width: calc(32 * var(--u)); height: calc(32 * var(--u)); }
+[data-page="horloge"] #ecran-raccourcis .shortcuts .swatch__name { font-size: max(13px, calc(17 * var(--u))); overflow: visible; }
+[data-page="horloge"] #ecran-raccourcis .shortcuts .swatch__kicker { display: none; }
+[data-page="horloge"] #ecran-raccourcis .shortcuts :is(.swatch--seance, .swatch--arret) .swatch__kicker { display: block; order: 1; white-space: nowrap; }
+[data-page="horloge"] #ecran-raccourcis .shortcuts > li:has(.swatch--arret) { left: 50%; top: 63%; }
+[data-page="horloge"] #ecran-raccourcis .swatch--arret { padding: 6px 0; border-radius: 6px; background: var(--black); }
+[data-page="horloge"] #ecran-raccourcis .swatch--arret .swatch__tile { display: none; }
+
+/* La recherche reste cachée : « Chercher » ou la touche / la font venir */
+[data-page="horloge"] #ecran-raccourcis .pdfq { position: absolute; z-index: 30; top: 18%; left: 50%; width: min(620px, 90vw); margin: 0; translate: -50% 0; }
+[data-page="horloge"] #ecran-raccourcis .pdfq:not(.is-ouverte) { opacity: 0; pointer-events: none; }
+
+[data-page="horloge"] #ecran-raccourcis .echeances { position: absolute; bottom: 0; left: calc((var(--s) - 100vw) / 2 + 40px); width: calc((100vw - var(--s)) / 2 - 70px); margin: 0; }
+[data-page="horloge"] #ecran-raccourcis .infos { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+
+/* ---------- Portes en arche ---------- */
+[data-page="arches"] #ecran-raccourcis { --l: min((100vw - 289px) / 8, 16.4vh); --u: calc(var(--l) / 164); --bord: calc(50% - 4 * var(--l) - 73.5px); }
+[data-page="arches"] #ecran-raccourcis:has(#echeances:not([hidden])) { --l: min((100vw - 289px) / 8, 15.4vh); }
+[data-page="arches"] #ecran-raccourcis .top__body { padding-block: 0 12px; }
+[data-page="arches"] #ecran-raccourcis #raccourcis { grid-template-columns: repeat(auto-fit, var(--l)); justify-content: center; gap: 24px 21px; width: 100vw; margin-inline: calc(50% - 50vw); padding: 0 40px; }
+[data-page="arches"] #ecran-raccourcis #raccourcis .swatch { flex-direction: column; justify-content: flex-end; height: calc(430 * var(--u)); padding-bottom: calc(24 * var(--u)); border: 1px solid var(--laiton); border-radius: 6px; text-align: center; }
+[data-page="arches"] #ecran-raccourcis #raccourcis .swatch__tile { position: absolute; top: calc(189 * var(--u)); left: calc(50% - 23 * var(--u)); width: calc(46 * var(--u)); height: calc(46 * var(--u)); }
+[data-page="arches"] #ecran-raccourcis #raccourcis .swatch__name { font-size: max(14px, calc(21 * var(--u))); overflow: visible; }
+[data-page="arches"] #ecran-raccourcis #raccourcis .swatch__kicker { font-size: max(11px, calc(12.5 * var(--u))); }
+[data-page="arches"] #ecran-raccourcis #revision { position: relative; display: flex; justify-content: center; gap: 20px; margin-top: 24px; }
+[data-page="arches"] #ecran-raccourcis #revision > li { flex: 0 1 340px; }
+[data-page="arches"] #ecran-raccourcis #revision .swatch { justify-content: center; gap: 16px; height: clamp(58px, 7.4vh, 74px); border: 1px solid var(--laiton); border-radius: 6px; }
+[data-page="arches"] #ecran-raccourcis #revision .swatch__tile { width: 28px; }
+[data-page="arches"] #ecran-raccourcis #revision .swatch__name { font-size: 1.2rem; }
+[data-page="arches"] #ecran-raccourcis .section-title { margin: 0 0 26px var(--bord); }
+[data-page="arches"] #ecran-raccourcis .pdfq { margin-top: 16px; }
+[data-page="arches"] #ecran-raccourcis .echeances { margin-top: 16px; }
+[data-page="arches"]:not([data-forme="astrolabe"]) #ecran-raccourcis .shortcuts .swatch:is(:hover, :focus-visible) { border-color: var(--violet-hi); }
+
+[data-page="arches"][data-forme="astrolabe"] #ecran-raccourcis .section-title { justify-content: center; margin: 0 0 44px; font-size: 2.4rem; }
+[data-page="arches"][data-forme="astrolabe"] #ecran-raccourcis .section-title::before { content: ""; width: 170px; height: 28px; background: var(--filet); }
+[data-page="arches"][data-forme="astrolabe"] #ecran-raccourcis .section-title::after { display: block; flex: none; width: 170px; height: 28px; border-radius: 0; background: var(--filet); scale: -1 1; }
+[data-page="arches"][data-forme="astrolabe"] #ecran-raccourcis :is(#raccourcis, #revision) .swatch { border-color: transparent; }
+[data-page="arches"][data-forme="astrolabe"] #ecran-raccourcis #raccourcis .swatch::before { content: ""; position: absolute; z-index: -1; left: calc(-8 * var(--u) - 1px); top: calc(-22 * var(--u) - 1px); width: calc(180 * var(--u)); height: calc(460 * var(--u)); background: var(--porte) center / 100% 100%; }
+[data-page="arches"][data-forme="astrolabe"] #ecran-raccourcis #revision { margin-top: 48px; }
+[data-page="arches"][data-forme="astrolabe"] #ecran-raccourcis #revision::before { content: ""; position: absolute; top: -27px; left: calc(50% - 50vw); width: 100vw; height: 7px; border-block: 1px solid var(--laiton); border-bottom-color: var(--violet-hi); pointer-events: none; }
+[data-page="arches"][data-forme="astrolabe"] #ecran-raccourcis #revision .swatch::before { content: ""; position: absolute; z-index: -1; inset: 0 -5px; background: var(--plaque) center / 100% 100%; }

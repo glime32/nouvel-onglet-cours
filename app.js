@@ -163,7 +163,7 @@
         acc.firstChild.title = "Ouvre l'accueil de ton site de révisions, sans lancer de séance";
         f.append(acc);
       }
-      const li = swatch({ kicker: etiquette(), titre: "Continuer" }, "violet", icon("i-star"), "swatch--big", nbRaccourcis + 1, () =>
+      const li = swatch({ kicker: etiquette(), titre: "Continuer" }, "violet", icon("i-star"), "swatch--big" + (seance ? " swatch--seance" : ""), nbRaccourcis + 1, () =>
         chrome.runtime.sendMessage({ type: seance ? "rouvrir" : "commencer" })
       );
       li.firstChild.title = seance
@@ -172,7 +172,7 @@
           (enPause ? ` ${enPause} en pause pendant le travail, notifications coupées.` : "");
       f.append(li);
       if (seance) {
-        f.append(swatch({ kicker: `Bloc ${seance.bloc} sur ${seance.blocs}`, titre: "Arrêter" }, "bleu", icon("i-star"), "swatch--big", nbRaccourcis + 2, arreter));
+        f.append(swatch({ kicker: `Bloc ${seance.bloc} sur ${seance.blocs}`, titre: "Arrêter" }, "bleu", icon("i-star"), "swatch--big swatch--arret", nbRaccourcis + 2, arreter));
       }
       (C.centre || []).forEach((x, i) => f.append(swatch(x, i % 2 ? "violet" : "bleu", icon("i-star"), "swatch--big", nbRaccourcis + 3 + i)));
       const n = f.childElementCount;
