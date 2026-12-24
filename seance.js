@@ -118,7 +118,7 @@ async function ouvrirOnglets(s, depuis) {
   // un groupe « Révision » : « Mode révision » y ramène pendant la séance
   try {
     const groupe = await chrome.tabs.group({ tabIds: [id] });
-    await chrome.tabGroups.update(groupe, { title: "Révision", color: "purple" });
+    await chrome.tabGroups.update(groupe, { title: "Révision", color: "grey" });
     s.groupe = groupe;
     await chrome.storage.local.set({ seance: s });
   } catch {}
