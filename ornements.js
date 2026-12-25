@@ -59,43 +59,47 @@ function pointilles(cx, cy, r, n, c, t = 1) {
   return `<g fill="${c}">${s}</g>`;
 }
 const cercle = (cx, cy, r, c, w = 1, o = 1) => `<circle cx="${cx}" cy="${cy}" r="${f1(r)}" fill="none" stroke="${c}" stroke-width="${w}" opacity="${o}"/>`;
-function astrolabe(cx, cy, R, C) {
-  let s = engrenage(cx - R * .75, cy - R * .5, R * .55, 34, C.laiton, .28) + engrenage(cx + R * .42, cy - R * .92, R * .3, 26, C.laiton, .34) + engrenage(cx + R * .6, cy + R * .95, R * .34, 28, C.laiton, .22);
+// L'astrolabe en pièces, pour pouvoir en tourner une sans toucher aux autres. Chaque pièce ronde : centre, dessin.
+function piecesAstrolabe(cx, cy, R, C) {
+  const roue = (x, y, r, dents, o) => ({ x, y, dents, s: engrenage(x, y, r, dents, C.laiton, o) });
+  const roues = [roue(cx - R * .75, cy - R * .5, R * .55, 34, .28), roue(cx + R * .42, cy - R * .92, R * .3, 26, .34), roue(cx + R * .6, cy + R * .95, R * .34, 28, .22)];
   // croissant : grand disque moins un disque décalé
   const r2 = R * .93, dx = -R * .105;
   const fond = C.fond || "#050505";
-  s += `<path fill="${C.lune || C.or}" fill-rule="evenodd" d="M${cx - R} ${cy}a${R} ${R} 0 1 0 ${2 * R} 0a${R} ${R} 0 1 0 ${-2 * R} 0ZM${cx + dx - r2} ${cy}a${r2} ${r2} 0 1 0 ${2 * r2} 0a${r2} ${r2} 0 1 0 ${-2 * r2} 0Z"/>`;
-  s += cercle(cx, cy, R * .985, C.clair, .8, .7) + `<circle cx="${cx + dx}" cy="${cy}" r="${r2}" fill="${fond}"/>`;
   const x = cx + dx * 1.6;
-  s += pointilles(x, cy, R * .845, 120, C.or, .9) + cercle(x, cy, R * .8, C.laiton, 1);
+  const socle = `<path fill="${C.lune || C.or}" fill-rule="evenodd" d="M${cx - R} ${cy}a${R} ${R} 0 1 0 ${2 * R} 0a${R} ${R} 0 1 0 ${-2 * R} 0ZM${cx + dx - r2} ${cy}a${r2} ${r2} 0 1 0 ${2 * r2} 0a${r2} ${r2} 0 1 0 ${-2 * r2} 0Z"/>`
+    + cercle(cx, cy, R * .985, C.clair, .8, .7) + `<circle cx="${cx + dx}" cy="${cy}" r="${r2}" fill="${fond}"/>`
+    + cercle(x, cy, R * .8, C.laiton, 1) + cercle(x, cy, R * .78, C.clair, 1.6) + cercle(x, cy, R * .675, C.or, 1.4);
   // couronne d'émail
-  let d = '';
+  let couronne = pointilles(x, cy, R * .845, 120, C.or, .9);
   const n = 60, a0 = R * .69, a1 = R * .765;
   for (let i = 0; i < n; i++) {
     const u = 2 * Math.PI / n, a = i * u + u * .1, b = a + u * .8;
-    d += `<path fill="${i % 5 === 0 ? C.email2 : C.email}" d="${chemin([pol(x, cy, a0, a), pol(x, cy, a1, a), pol(x, cy, a1, b), pol(x, cy, a0, b)])}Z"/>`;
+    couronne += `<path fill="${i % 5 === 0 ? C.email2 : C.email}" d="${chemin([pol(x, cy, a0, a), pol(x, cy, a1, a), pol(x, cy, a1, b), pol(x, cy, a0, b)])}Z"/>`;
   }
-  s += d + cercle(x, cy, R * .78, C.clair, 1.6) + cercle(x, cy, R * .675, C.or, 1.4);
+  let heures = '';
   const signes = ['I', 'II', 'III', 'IIII', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
   signes.forEach((t, i) => {
     if (i % 3 === 2) return; // la place des médaillons
     const a = -Math.PI / 2 + (i + 1) * Math.PI / 6, p = pol(x, cy, R * .575, a);
-    s += `<text x="${f1(p[0])}" y="${f1(p[1])}" transform="rotate(${f1(a * 180 / Math.PI + 90)} ${f1(p[0])} ${f1(p[1])})" text-anchor="middle" dominant-baseline="central" fill="${C.chiffres || C.or}" font-size="${f1(R * .085)}" font-weight="500">${t}</text>`;
+    heures += `<text x="${f1(p[0])}" y="${f1(p[1])}" transform="rotate(${f1(a * 180 / Math.PI + 90)} ${f1(p[0])} ${f1(p[1])})" text-anchor="middle" dominant-baseline="central" fill="${C.chiffres || C.or}" font-size="${f1(R * .085)}" font-weight="500">${t}</text>`;
   });
-  s += cercle(x, cy, R * .48, C.or, 1.2) + graduations(x, cy, R * .485, R * .505, 120, C.laiton, .9) + graduations(x, cy, R * .485, R * .52, 24, C.or, 1.2);
-  // rosace de cercles, comme un astrolabe
-  for (let i = 0; i < 6; i++) { const p = pol(x, cy, R * .2, i * Math.PI / 3); s += cercle(f1(p[0]), f1(p[1]), R * .2, C.laiton, .9, .8); }
-  s += cercle(x, cy, R * .4, C.or, 1) + cercle(x, cy, R * .385, C.laiton, .7);
-  s += `<circle cx="${x}" cy="${cy}" r="${R * .13}" fill="${fond}" stroke="${C.or}" stroke-width="1.2"/>`;
-  let rais = '';
-  for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8, p = pol(x, cy, R * (i % 2 ? .092 : .112), a), g = pol(x, cy, R * .06, a - .17), e = pol(x, cy, R * .06, a + .17); rais += `<path d="${chemin([g, p, e])}Z"/>`; }
-  s += `<g fill="${C.or}">${rais}</g><circle cx="${x}" cy="${cy}" r="${R * .05}" fill="${C.soleil}"/>`;
+  heures += cercle(x, cy, R * .48, C.or, 1.2) + graduations(x, cy, R * .485, R * .505, 120, C.laiton, .9) + graduations(x, cy, R * .485, R * .52, 24, C.or, 1.2);
   // quatre médaillons
   [0, 1, 2, 3].forEach(i => {
     const p = pol(x, cy, R * .48, i * Math.PI / 2), r = R * .07;
-    s += `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${r}" fill="${C.email3}" stroke="${C.clair}" stroke-width="1.6"/>` + etoile(p[0], p[1], r * .72, 8, C.clair, C.or);
+    heures += `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${r}" fill="${C.email3}" stroke="${C.clair}" stroke-width="1.6"/>` + etoile(p[0], p[1], r * .72, 8, C.clair, C.or);
   });
-  return s;
+  // rosace de cercles, comme un astrolabe
+  let rosace = '';
+  for (let i = 0; i < 6; i++) { const p = pol(x, cy, R * .2, i * Math.PI / 3); rosace += cercle(f1(p[0]), f1(p[1]), R * .2, C.laiton, .9, .8); }
+  rosace += cercle(x, cy, R * .4, C.or, 1) + cercle(x, cy, R * .385, C.laiton, .7);
+  rosace += `<circle cx="${x}" cy="${cy}" r="${R * .13}" fill="${fond}" stroke="${C.or}" stroke-width="1.2"/>`;
+  let rais = '';
+  for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8, p = pol(x, cy, R * (i % 2 ? .092 : .112), a), g = pol(x, cy, R * .06, a - .17), e = pol(x, cy, R * .06, a + .17); rais += `<path d="${chemin([g, p, e])}Z"/>`; }
+  rosace += `<g fill="${C.or}">${rais}</g><circle cx="${x}" cy="${cy}" r="${R * .05}" fill="${C.soleil}"/>`;
+  const repere = `<path fill="${C.soleil}" d="M${f1(x - R * .63)} ${cy}l${f1(-R * .036)} ${f1(-R * .017)}v${f1(R * .034)}Z"/>`;
+  return { roues, socle, repere, couronne: { x, y: cy, s: couronne }, heures: { x, y: cy, s: heures }, rosace: { x, y: cy, s: rosace } };
 }
 function poussiere(L, H, n, c, graine = 7, libre = () => true) {
   let s = '', g = graine;
