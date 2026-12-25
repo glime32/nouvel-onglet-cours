@@ -76,7 +76,7 @@
   const fichierDe = (url) => {
     try {
       const u = new URL(url, location.origin);
-      return u.pathname.includes("/pluginfile.php/") ? propre(decodeURIComponent(u.pathname.split("/").pop())) : null;
+      return u.origin === location.origin && u.pathname.includes("/pluginfile.php/") ? propre(decodeURIComponent(u.pathname.split("/").pop())) : null;
     } catch {
       return null;
     }

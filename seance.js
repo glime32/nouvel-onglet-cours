@@ -50,17 +50,37 @@ async function accentTheme() {
   return css.match(/--accent:\s*(#[0-9a-f]{3,8})\s*;/i)?.[1] || null;
 }
 
-function couvrir(tabId) {
+// Posé une fois par cadre : ses vidéos sont remises en pause toutes les 3 s jusqu'à la fin du bloc
+function tenirEnPause() {
+  if (window.enPause) return;
+  window.enPause = true;
+  const tour = async () => {
+    try {
+      const { seance: s } = await chrome.storage.local.get("seance");
+      if (!s || s.phase !== "travail" || Date.now() >= s.fin) return (window.enPause = false);
+    } catch {
+      return (window.enPause = false);
+    }
+    document.querySelectorAll("video, audio").forEach((m) => m.pause());
+    setTimeout(tour, 3000);
+  };
+  tour();
+}
+
+const tenus = new Set(); // documents où tenirEnPause est déjà posé
+async function couvrir(tabId) {
   chrome.tabs.update(tabId, { muted: true }).catch(() => {});
-  chrome.scripting.executeScript({
-    target: { tabId, allFrames: true },
-    func: () => document.querySelectorAll("video, audio").forEach((m) => m.pause())
-  }).catch(() => {});
+  const cadres = (await chrome.webNavigation.getAllFrames({ tabId }).catch(() => null)) || [];
+  const neufs = cadres.map((c) => c.documentId).filter((d) => !tenus.has(d));
+  if (!neufs.length) return;
+  neufs.forEach((d) => tenus.add(d));
+  chrome.scripting.executeScript({ target: { tabId, allFrames: true }, func: tenirEnPause }).catch(() => neufs.forEach((d) => tenus.delete(d)));
 }
 
 async function sites(enPause) {
   // ancienne règle (le site ne s'ouvrait plus du tout) : toujours retirée
   await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds: [REGLE] });
+  tenus.clear();
   if (!MOTIFS.length) return;
   if (!enPause) {
     for (const t of await chrome.tabs.query({ muted: true })) {
@@ -175,7 +195,7 @@ chrome.runtime.onInstalled.addListener(() => inscrireVoile().then(avancer));
 chrome.runtime.onMessage.addListener((m, sender, reponse) => {
   if (m.type === "voile") {
     if (sender.tab) couvrir(sender.tab.id);
-    journal.noter("site_couvert", { cause: "bloc_de_travail" });
+    if (m.debut) journal.noter("site_couvert", { cause: "bloc_de_travail" });
     accentTheme().then(reponse);
     return true;
   }

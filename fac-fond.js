@@ -126,6 +126,7 @@ async function telecharger(fichiers) {
   const { telecharges = {} } = await chrome.storage.local.get("telecharges");
   let ok = 0;
   for (const f of fichiers) {
+    if (!fichierMoodle(f.url)) continue;
     try {
       // uniquify : un fichier déjà là (peut-être annoté) n'est jamais écrasé
       await chrome.downloads.download({ url: f.url, filename: f.chemin, conflictAction: "uniquify", saveAs: false });
@@ -176,7 +177,8 @@ async function passer(url, lireCorps = false, options = {}) {
   }
 }
 
-const surFormulaireCas = (url) => /cas\.umontpellier\.fr\/.*login/.test(url || "");
+const surFormulaireCas = (url) => /^https:\/\/cas\.umontpellier\.fr\/.*login/.test(url || "");
+const fichierMoodle = (url) => URL.canParse(url) && new URL(url).origin === MOODLE_URL && new URL(url).pathname.includes("/pluginfile.php/");
 const cleDe = (html) => (/"sesskey":"(\w+)"/.exec(html || "") || [])[1];
 const entites = (s) => s.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
 
@@ -197,7 +199,9 @@ async function connexion(depart, forcee) {
   if (!id) return { ok: false, etat: "CAS demande le mot de passe" };
 
   const action = /<form[^>]*id="fm1"[^>]*action="([^"]*)"/.exec(p.corps);
-  if (!action) return { ok: false, etat: "formulaire CAS inconnu" };
+  const cible = action && new URL(entites(action[1]), p.url);
+  // le mot de passe ne part que chez CAS
+  if (!cible || cible.origin !== CAS) return { ok: false, etat: "formulaire CAS inconnu" };
   const champs = new URLSearchParams();
   for (const [balise] of p.corps.matchAll(/<input[^>]*type="hidden"[^>]*>/g)) {
     const nom = /name="([^"]*)"/.exec(balise);
@@ -210,7 +214,7 @@ async function connexion(depart, forcee) {
   if (casEmpreinte && champs.has("deviceFingerprint") && !champs.get("deviceFingerprint")) champs.set("deviceFingerprint", casEmpreinte);
   champs.set("username", id.u);
   champs.set("password", id.p);
-  const r = await passer(new URL(entites(action[1]), p.url).href, true, { method: "POST", body: champs });
+  const r = await passer(cible.href, true, { method: "POST", body: champs });
   if (r && !surFormulaireCas(r.url)) return arrivee(r, "connectée en arrière-plan");
   // réseau coupé ou CAS en panne : ce n'est pas un refus, pas de pause de 24 h
   if (!r || r.code >= 500) return { ok: false, etat: "injoignable" };
@@ -406,7 +410,7 @@ async function pluginfileDe(cmid) {
   const stop = new AbortController();
   try {
     const r = await fetch(`${MOODLE_URL}/mod/resource/view.php?id=${cmid}&redirect=1`, { credentials: "include", signal: stop.signal });
-    if (r.url.includes("/pluginfile.php/")) return r.url;
+    if (fichierMoodle(r.url)) return r.url;
     if (!(r.headers.get("content-type") || "").includes("html")) return null;
     const m = (await r.text()).match(RE_PLUGINFILE);
     return m ? m[0] : null;

@@ -72,8 +72,8 @@
   }
 
   // la réponse porte l'accent du thème : demandé toutes les 3 s, le voile suit un changement
-  function prevenir() {
-    chrome.runtime.sendMessage({ type: "voile" }).then((accent) => {
+  function prevenir(debut) {
+    chrome.runtime.sendMessage({ type: "voile", debut }).then((accent) => {
       if (accent && hote) hote.style.setProperty("--voile-accent", accent);
     }).catch(() => {});
   }
@@ -85,7 +85,7 @@
     arreterMedias();
     if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
     if (!tic) {
-      prevenir();
+      prevenir(true);
       tic = setInterval(battre, 1000);
     }
   }
@@ -103,15 +103,15 @@
     document.removeEventListener("playing", bloquerLecture, true);
   }
 
-  // chaque seconde : compte à rebours, et toutes les 3 s les vidéos des cadres
-  // (lecteurs vidéo venus d'un autre site) sont remises en pause par la séance
+  // chaque seconde : compte à rebours, et toutes les 3 s la séance recoupe le son
+  // et couvre les cadres arrivés depuis (lecteurs vidéo venus d'un autre site)
   function battre() {
     if (!vivant()) return finir();
     if (!enTravail()) return decouvrir();
     if (!hote.isConnected) document.documentElement.append(hote);
     texte();
     arreterMedias();
-    if (++tours % 3 === 0 && !document.hidden) prevenir();
+    if (++tours % 3 === 0 && !document.hidden) prevenir(false);
   }
 
   const suivre = () => (enTravail() ? couvrir() : decouvrir());

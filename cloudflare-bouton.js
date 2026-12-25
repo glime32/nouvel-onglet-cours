@@ -1,9 +1,11 @@
 /* Posé dans la page qui contient une case Cloudflare. Le bouton flotte à côté, dans son propre calque : ni la case ni la page
    ne sont modifiées, et rien n'est jamais coché. Il s'en va dès que la vérification est passée. */
 (() => {
-  if (window.cfBouton || location.hostname === "debug.challenges.cloudflare.com") return;
-  window.cfBouton = true;
+  // une case de plus dans la même page : on regarde tout de suite
+  if (window.cfBouton) return window.cfBouton();
+  if (location.hostname === "debug.challenges.cloudflare.com") return;
   const debut = Date.now();
+  let minuteur = 0, reveil = debut;
   const poses = new Map();
 
   const creer = () => {
@@ -20,7 +22,8 @@
   };
 
   const placer = () => {
-    if (!chrome.runtime?.id) return arreter();
+    clearTimeout(minuteur);
+    if (!chrome.runtime?.id) return poses.forEach((h) => h.remove());
     const champs = [...document.querySelectorAll('input[name="cf-turnstile-response"], input[name="cf_challenge_response"]')];
     for (const [champ, hote] of poses) if (!champ.isConnected) hote.remove(), poses.delete(champ);
     for (const champ of champs) {
@@ -38,11 +41,13 @@
       s.left = scrollX + (place ? droite : Math.max(8, r.x)) + "px";
       s.top = scrollY + (place ? r.y + r.height / 2 - 17 : r.bottom + 8) + "px";
     }
+    // tout est passé : un coup d'œil de temps en temps, une vérification peut expirer
+    const passe = champs.every((c) => c.value) && (champs.length || Date.now() - reveil > 30e3);
+    minuteur = setTimeout(placer, passe ? 10e3 : 700);
   };
-  const minuteur = setInterval(placer, 700);
-  const arreter = () => {
-    clearInterval(minuteur);
-    poses.forEach((h) => h.remove());
+  window.cfBouton = () => {
+    reveil = Date.now();
+    placer();
   };
   placer();
 })();

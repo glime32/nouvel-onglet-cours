@@ -183,6 +183,14 @@ html.gemini-max [popover]:has(gem-menu-item) { opacity: 0 !important; pointer-ev
     main = false;
     regler(tour);
   };
-  guetter();
-  setInterval(guetter, 400);
+
+  // dans une discussion, rien ne change tant que l'adresse ne change pas : pas de minuteur
+  let minuteur = 0;
+  const suivre = () => {
+    guetter();
+    clearInterval(minuteur);
+    if (NEUVE.test(location.pathname)) minuteur = setInterval(guetter, 400);
+  };
+  suivre();
+  navigation.addEventListener("currententrychange", suivre);
 })();
