@@ -21,7 +21,7 @@
     const cartes = liste.slice(0, VISIBLES).map((x, i) => {
       const j = jours(x.fin);
       const quand = j === 0 ? "aujourd'hui" : j === 1 ? "demain" : date.format(x.fin);
-      const li = swatch({ url: x.url, titre: x.titre, kicker: `${quand} · ${x.cours}` }, j <= 3 ? "violet" : "bleu", el("span", "fav__letter", j + " j"), "swatch--small", i);
+      const li = swatch({ url: x.url, titre: x.titre, kicker: [quand, x.cours, ...(x.groupe === "doute" ? ["groupe à vérifier"] : [])].join(" · ") }, j <= 3 ? "violet" : "bleu", el("span", "fav__letter", j + " j"), "swatch--small", i);
       li.firstChild.title = `${x.titre}\n${x.cours}\n${complet.format(x.fin)}`;
       return li;
     });

@@ -20,13 +20,33 @@ async function echeancesMoodle() {
     });
     const [travaux, agenda] = await r.json();
     if (!travaux || travaux.error !== false) throw new Error("refus de Moodle : " + ((travaux && travaux.exception && travaux.exception.errorcode) || r.status));
-    const liste = trierEcheances(travaux.data.events, agenda && agenda.error === false ? agenda.data.events : []);
+    const triees = trierEcheances(travaux.data.events, agenda && agenda.error === false ? agenda.data.events : []);
+    const liste = triees.filter((e) => e.groupe !== "autre").slice(0, 20);
+    const ecartees = triees.filter((e) => e.groupe === "autre").map((e) => `${e.cours} : ${e.titre}`);
     await chrome.storage.local.set({ echeances: { quand: Date.now(), liste } });
-    journal.noter("echeances", { nombre: liste.length, agenda: !!agenda && agenda.error === false, ms: Date.now() - debut });
+    journal.noter("echeances", { nombre: liste.length, douteuses: liste.filter((e) => e.groupe === "doute").length, ecartees, agenda: !!agenda && agenda.error === false, ms: Date.now() - debut });
   } catch (e) {
     // l'ancienne liste reste, la page dit de quand elle date
     journal.alerte("echeances_illisibles", { cause: e, ms: Date.now() - debut });
   }
+}
+
+// Son groupe est la double licence maths-info ; un groupe à lettre cité seul n'est jamais le sien.
+const GROUPE_SIEN = /double[\s-]*licences?|\bDL\b|\bmaths?[\s/-]*info(?:rmatique)?\b/i;
+// lettre en majuscule seulement : « groupe d'étude » n'est pas le groupe D
+const GROUPE_AUTRE = /\b(?:[Gg]roupes?|GROUPES?|[Gg][Rr][Pp]?s?)\b[\s.:]*[A-H](?![\w'’])|\b(?:[Mm]aths?|MATHS?)[\s-][A-H](?![\w'’])|\b(?:CUPGE|PEIP|EEA)\b/;
+const GROUPE_FLOU = /\b(?:groupes?|grp?s?)\b[\s.:]*(?:TD|TP)?[\s.:]*\d|tiers[\s-]*temps/i;
+
+function groupeEcheance(e, connu) {
+  const texte = (t) => entites(t.replace(/<[^>]*>|&nbsp;/g, " "));
+  const titre = texte([e.name, e.activityname, e.groupname].filter(Boolean).join(" "));
+  const detail = texte(String(e.description || ""));
+  if (GROUPE_SIEN.test(titre)) return "sien";
+  if (GROUPE_AUTRE.test(titre)) return "autre";
+  const cite = GROUPE_AUTRE.test(detail);
+  if (GROUPE_SIEN.test(detail)) return cite ? "doute" : "sien";
+  if (cite) return "autre";
+  return GROUPE_FLOU.test(titre + " " + detail) || !connu ? "doute" : "sien";
 }
 
 function trierEcheances(travaux, agenda) {
@@ -40,11 +60,13 @@ function trierEcheances(travaux, agenda) {
   const ecrits = agenda.filter((e) => !e.modulename && ["course", "group"].includes(e.eventtype));
   const titres = new Map();
   for (const g of (self.NOUVEL_ONGLET || {}).groupes || []) for (const c of g.cours || []) titres.set(String(c.id), c.titre);
-  return [...parTravail.values(), ...ecrits]
+  const siens = new Set([...titres.keys(), ...((self.NOUVEL_ONGLET || {}).infos || []).filter((i) => GROUPE_SIEN.test(i.titre)).map((i) => String(i.id))]);
+  const triees = [...parTravail.values(), ...ecrits]
     .map((e) => {
       const cours = e.course || {};
       const lien = [e.action && e.action.url, e.url, e.viewurl].find((u) => String(u || "").startsWith(MOODLE_URL + "/"));
       return {
+        groupe: groupeEcheance(e, siens.has(String(cours.id))),
         titre: entites(String(e.activityname || e.name || "Sans titre")),
         cours: titres.get(String(cours.id)) || entites(String(cours.fullname || "Moodle")),
         fin: (e.timesort || e.timestart) * 1000,
@@ -52,6 +74,11 @@ function trierEcheances(travaux, agenda) {
       };
     })
     .filter((e) => e.fin > Date.now())
-    .sort((a, b) => a.fin - b.fin)
-    .slice(0, 20);
+    .sort((a, b) => a.fin - b.fin);
+  // même titre, même cours, deux dates : sans doute une par groupe
+  const cle = (e) => e.cours + "|" + e.titre.toLowerCase().trim();
+  for (const e of triees) {
+    if (e.groupe === "sien" && triees.some((x) => x !== e && x.groupe !== "autre" && cle(x) === cle(e) && x.fin !== e.fin)) e.groupe = "doute";
+  }
+  return triees;
 }
