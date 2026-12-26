@@ -106,13 +106,23 @@ async function connecterMoodle() {
   }
 }
 
+// La liste est relue juste avant chaque écriture, une à la fois : « Tout télécharger » et le passage du jour se croisent.
+let listePdfs = Promise.resolve();
+const noterPdfs = (urls) =>
+  (listePdfs = listePdfs
+    .then(async () => {
+      const { telecharges = {} } = await chrome.storage.local.get("telecharges");
+      for (const u of urls) telecharges[u] = Date.now();
+      await chrome.storage.local.set({ telecharges });
+    })
+    .catch(() => {}));
+
 async function rangerPdf({ url, referer }) {
   const propre = String(url || "").replace(/[?&]forcedownload=1/, "");
   if (!propre.startsWith(MOODLE_URL + "/pluginfile.php/")) return null;
   const { telecharges = {} } = await chrome.storage.local.get("telecharges");
   if (telecharges[propre]) return { deja: true };
-  telecharges[propre] = Date.now();
-  await chrome.storage.local.set({ telecharges });
+  await noterPdfs([propre]);
   const id = (/^https:\/\/moodle\.umontpellier\.fr\/course\/view\.php\?(?:.*&)?id=(\d+)/.exec(referer || "") || [])[1];
   if (!id) return { dossier: "Moodle-S1" };
   let rangement = "cours-" + id;
@@ -123,19 +133,17 @@ async function rangerPdf({ url, referer }) {
 }
 
 async function telecharger(fichiers) {
-  const { telecharges = {} } = await chrome.storage.local.get("telecharges");
-  let ok = 0;
+  const pris = [];
   for (const f of fichiers) {
     if (!fichierMoodle(f.url)) continue;
     try {
       // uniquify : un fichier déjà là (peut-être annoté) n'est jamais écrasé
       await chrome.downloads.download({ url: f.url, filename: f.chemin, conflictAction: "uniquify", saveAs: false });
-      telecharges[f.url] = Date.now();
-      ok++;
+      pris.push(f.url);
     } catch {}
   }
-  await chrome.storage.local.set({ telecharges });
-  return ok;
+  await noterPdfs(pris);
+  return pris.length;
 }
 
 async function identifiants() {
@@ -452,13 +460,13 @@ async function pdfsDuJour() {
   try {
     const { pdfsJour = 0 } = await chrome.storage.local.get("pdfsJour");
     if (Date.now() - pdfsJour < JOUR_PDF || (await reseauLimite())) return;
-    const { telecharges = {} } = await chrome.storage.local.get("telecharges");
     const bilan = { connus: 0, ranges: 0, quand: Date.now() };
     for (const g of (self.NOUVEL_ONGLET || {}).groupes || []) {
       for (const c of g.cours || []) {
         if (!c.id) continue;
         const liens = await pdfsDuCours(c.id);
         if (liens === null) return; // plus connecté : au prochain rafraîchissement
+        const { telecharges = {} } = await chrome.storage.local.get("telecharges");
         const dossier = "Moodle-S1/" + (c.site || c.code || "cours-" + c.id);
         for (const [url, sous] of liens) {
           if (telecharges[url]) continue;
@@ -467,10 +475,9 @@ async function pdfsDuJour() {
           const r = await chrome.runtime.sendMessage(PDF_VIEWER, { type: "connaitrePdf", url, chemin }).catch(() => null);
           // sans réponse sûre de PDF Viewer, on ne range rien (pas de doublons à l'aveugle)
           if (!r || r.erreur) return;
-          telecharges[url] = Date.now();
+          await noterPdfs([url]);
           bilan[r.connu ? "connus" : "ranges"]++;
         }
-        await chrome.storage.local.set({ telecharges });
       }
     }
     await chrome.storage.local.set({ pdfsJour: Date.now(), pdfsBilan: bilan });
