@@ -105,6 +105,8 @@
 
   // Helium oublie l'alarme quand il se ferme : refaite au réveil, avec l'onglet affiché de chaque fenêtre
   async function demarrer() {
+    const jamaisRegle = (await chrome.storage.local.get("rangJours")).rangJours === undefined;
+    if (jamaisRegle) await chrome.storage.local.set({ rangJours: self.NOUVEL_ONGLET?.rangJours || 0 });
     if (!(await lire()).rangJours) return chrome.tabs.onUpdated.removeListener(ouvertDerriere);
     chrome.tabs.onUpdated.addListener(ouvertDerriere);
     if (!(await chrome.alarms.get(ALARME))) await chrome.alarms.create(ALARME, { delayInMinutes: 1, periodInMinutes: 60 });

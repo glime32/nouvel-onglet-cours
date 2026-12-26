@@ -1,0 +1,2 @@
+/* Pages de paiement et de banque : « only » interdit l'assombrissement forcé d'Helium. */
+:root, :root * { color-scheme: only light !important; }

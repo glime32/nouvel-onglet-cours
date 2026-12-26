@@ -100,9 +100,9 @@
       // entier en hauteur : sur un écran large, le croissant montait sous la date
       const p = piecesAstrolabe(1500, 520, 430, A);
       const groupe = (nom, { x, y, s }) => `<g data-piece="${nom}" style="transform-origin:${f1(x)}px ${f1(y)}px">${s}</g>`;
-      const repere = mouvement === "heure" || mouvement === "raccourcis" ? p.repere : "";
       const cercles = [480, 540, 546, 660].map((r, i) => cercle(1500, 520, r, A.laiton, i === 1 ? 1.4 : .8, .6)).join("");
-      devant = svg(1600, 1000, p.roues.map((q) => groupe("roue" + q.dents, q)).join("") + p.socle + repere + cercles + ["couronne", "heures", "rosace"].map((nom) => groupe(nom, p[nom])).join(""), 'preserveAspectRatio="xMaxYMid meet"');
+      const survol = mouvement ? `<circle data-survol="" cx="${f1(p.heures.x)}" cy="520" r="370" fill="none" pointer-events="all"/>` : "";
+      devant = svg(1600, 1000, p.roues.map((q) => groupe("roue" + q.dents, q)).join("") + p.socle + (mouvement ? p.repere : "") + cercles + ["couronne", "heures", "rosace"].map((nom) => groupe(nom, p[nom])).join("") + survol, 'preserveAspectRatio="xMaxYMid meet"');
     } else if (forme === "horloge") {
       s = poussiere(1600, 1000, 70, C.or, 23, (x, y) => Math.hypot(x - 800, y - 500) > 450) + engrenage(210, 800, 250, 34, C.laiton, .3) + engrenage(1420, 210, 210, 30, C.laiton, .3) + engrenage(1470, 860, 130, 24, C.laiton, .24);
     } else {
@@ -111,68 +111,70 @@
     return svg(1600, 1000, s, 'preserveAspectRatio="xMidYMid slice"') + devant;
   }
 
-  /* ---------- Mouvement de l'astrolabe (cours.js, astrolabe: "…") ---------- */
+  /* ---------- Mouvement de l'astrolabe (cours.js, astrolabe: true) ---------- */
+  // Les rouages tournent toujours, lentement ; le cadran va au raccourci visé ; la souris sur l'astrolabe fait tout tourner plus vite.
   // Toujours « transform » : la carte graphique le tourne seule. La propriété « rotate », elle, fait redessiner le SVG à chaque image.
-  const mouvement = self.NOUVEL_ONGLET.astrolabe;
+  const mouvement = self.NOUVEL_ONGLET.astrolabe === true;
   const calme = matchMedia("(prefers-reduced-motion: reduce)");
   const DOUX = "cubic-bezier(.2, .75, .2, 1)";
-  let batterie = null;
-  const immobile = () => calme.matches || !!batterie && !batterie.charging && batterie.level <= .2;
+  const TOUR = 240e3, VITE = 14, DEGRES_S = 24;
   // Les roues ont 34, 26 et 28 dents, la couronne 60 : elles tournent à l'envers, et d'autant plus vite.
+  const DENTS = { couronne: 60, rosace: -60, roue34: -34, roue26: -26, roue28: -28 };
   const tourne = (a) => `rotate(${a}deg)`;
-  const tourCourt = (a) => ((a % 360) + 540) % 360 - 180;
-  const suite = (couronne) => ({ couronne, rosace: -couronne, roue34: -couronne * 60 / 34, roue26: -couronne * 60 / 26, roue28: -couronne * 60 / 28 });
+  let batterie = null, rouages = [], allure = 1, rampe = 0, angle = 0, elan = null;
+  const immobile = () => calme.matches || !!batterie && !batterie.charging && batterie.level <= .2;
 
-  const MOUVEMENTS = {
-    // À l'ouverture, le cadran se règle : l'heure vient en face du repère de gauche, puis tout s'arrête.
-    heure: {
-      juste: (t) => 270 - 30 * (t.getHours() % 12 + t.getMinutes() / 60),
-      preparer() {
-        this.angle = this.juste(new Date()) - (calme.matches ? 0 : 75);
-        pieces.heures.style.transform = tourne(this.angle);
-      },
-      poser() {
-        const t = new Date(), a = this.juste(t);
-        const ecart = tourCourt(a - this.angle);
-        this.angle = a;
-        pieces.heures.style.transform = tourne(a);
-        clearTimeout(this.minuteur);
-        if (!document.hidden) this.minuteur = setTimeout(() => this.poser(), 60050 - t % 60000);
-        if (Math.abs(ecart) < 2 || immobile()) return;
-        const options = { duration: 1700, easing: DOUX };
-        pieces.heures.animate({ transform: [a - ecart, a + Math.sign(ecart) * .7, a].map(tourne), offset: [0, .86, 1] }, options);
-        for (const [nom, tour] of Object.entries(suite(-60))) pieces[nom].animate({ transform: [-tour, 0].map(tourne) }, options);
-      }
-    },
-    // Les rouages tournent sans fin, très lentement : un tour de couronne en 4 minutes.
-    rouages: {
-      poser() {
-        for (const [nom, tour] of Object.entries(suite(360))) {
-          pieces[nom].getAnimations().forEach((a) => a.cancel());
-          const duration = 240e3 * 360 / Math.abs(tour);
-          // 30 pas par seconde, moins d'un demi-pixel chacun : l'écran n'est pas redessiné 120 fois pour rien
-          if (!immobile()) pieces[nom].animate({ transform: [0, Math.sign(tour) * 360].map(tourne) }, { duration, iterations: Infinity, easing: `steps(${Math.round(duration * .03)})` });
-        }
-      }
-    },
-    // Le cadran tourne jusqu'au raccourci visé, comme la molette d'un coffre. Rien ne bouge sinon.
-    raccourcis: {
-      angle: 0,
-      poser() { this.tourner(this.angle, 0); },
-      viser(a) {
-        const rang = [...ecran.querySelectorAll(".shortcuts .swatch")].indexOf(a);
-        if (rang < 0 || immobile()) return;
-        const ecart = tourCourt(270 - 30 * (rang + 1) - this.angle);
-        if (ecart) this.tourner(this.angle += ecart, 600);
-      },
-      tourner(angle, duree) {
-        for (const [nom, a] of Object.entries({ ...suite(-angle), heures: angle })) {
-          pieces[nom].style.transition = duree ? `transform ${duree}ms ${DOUX}` : "none";
-          pieces[nom].style.transform = tourne(a);
-        }
-      }
+  function lancer() {
+    rouages.forEach((a) => a.cancel());
+    rouages = [];
+    elan?.cancel();
+    elan = null;
+    clearInterval(rampe);
+    allure = 1;
+    pieces.heures.style.transform = tourne(angle);
+    if (immobile()) return;
+    pieces.heures.style.willChange = "transform";
+    // 30 pas par seconde, moins d'un demi-pixel chacun : l'écran n'est pas redessiné 120 fois pour rien
+    rouages = Object.entries(DENTS).map(([nom, dents]) => {
+      const duration = TOUR * Math.abs(dents) / 60;
+      return pieces[nom].animate({ transform: [0, Math.sign(dents) * 360].map(tourne) }, { duration, iterations: Infinity, easing: `steps(${Math.round(duration * .03)})` });
+    });
+  }
+  function accelerer(but) {
+    clearInterval(rampe);
+    rampe = setInterval(() => {
+      allure = Math.abs(but - allure) < 1 ? but : allure + (but - allure) * .55;
+      for (const a of elan?.libre ? [...rouages, elan] : rouages) a.updatePlaybackRate(allure);
+      if (allure === but) clearInterval(rampe);
+    }, 70);
+  }
+  function tournerCadran(vers, options) {
+    // l'angle se déduit de l'animation : demander son style à la page la ferait recalculer en plein survol
+    const depart = elan ? elan.depart + elan.course * (elan.effect.getComputedTiming().progress ?? 1) : angle;
+    elan?.cancel();
+    const course = vers(depart);
+    angle = depart + course;
+    pieces.heures.style.transform = tourne(angle);
+    const a = elan = Object.assign(pieces.heures.animate({ transform: [depart, angle].map(tourne) }, options), { depart, course });
+    a.onfinish = () => { if (elan === a) elan = null; };
+  }
+  function viser(a) {
+    const rang = [...ecran.querySelectorAll(".shortcuts .swatch")].indexOf(a);
+    if (rang < 0 || !rouages.length) return;
+    tournerCadran((d) => ((270 - 30 * (rang + 1) - d) % 360 + 540) % 360 - 180, { duration: 600, easing: DOUX });
+    accelerer(VITE);
+    setTimeout(() => { if (!ecran.querySelector("[data-survol]:hover")) accelerer(1); }, 300);
+  }
+  function survoler(dessus) {
+    if (!rouages.length) return;
+    accelerer(dessus ? VITE : 1);
+    if (dessus) {
+      tournerCadran(() => -360, { duration: VITE * 360e3 / DEGRES_S, iterations: Infinity });
+      elan.libre = true;
     }
-  };
+    // en partant, il glisse jusqu'au chiffre suivant : le repère montre toujours une heure
+    else tournerCadran((d) => { const reste = ((d % 30) + 30) % 30; return -(reste + (reste < 12 ? 30 : 0)); }, { duration: 1400, easing: "cubic-bezier(.2, .6, .3, 1)" });
+  }
 
   function cadran(C) {
     const c = 450;
@@ -242,36 +244,31 @@
     pose("--plaque", () => image(348, 74, plaque(C)));
     const decor = calque(ecran, "forme-fond");
     decor.innerHTML = fond(C);
-    const groupes = MOUVEMENTS[mouvement] ? [...decor.querySelectorAll("[data-piece]")] : [];
+    const groupes = mouvement ? [...decor.querySelectorAll("[data-piece]")] : [];
     pieces = groupes.length ? Object.fromEntries(groupes.map((g) => [g.dataset.piece, g])) : null;
-    bouger();
+    const zone = decor.querySelector("[data-survol]");
+    zone?.addEventListener("pointerenter", () => survoler(true));
+    zone?.addEventListener("pointerleave", () => survoler(false));
+    if (pieces && ouvert) lancer();
     if (forme === "horloge") calque(corps, "forme-cadran").innerHTML = cadran(C);
     heure();
   }
 
   // Deux images après le premier affichage : l'ouverture de l'onglet n'attend jamais le mouvement.
   let ouvert = false;
-  function bouger() {
-    if (pieces) MOUVEMENTS[mouvement][ouvert ? "poser" : "preparer"]?.();
-  }
-  if (MOUVEMENTS[mouvement]) {
+  if (mouvement) {
+    const relancer = () => { if (pieces) lancer(); };
     requestAnimationFrame(() => requestAnimationFrame(async () => {
-      const pret = (oui) => Object.values(pieces ?? {}).forEach((g) => { g.style.willChange = oui ? "transform" : ""; });
-      // les pièces sont dessinées à part un peu avant de tourner, puis rendues à la page : rien ne reste en mémoire
-      if (mouvement === "heure" && !immobile()) {
-        pret(true);
-        setTimeout(pret, 2200, false);
-        await new Promise((ok) => setTimeout(ok, 120));
-      }
       batterie = await navigator.getBattery?.().catch(() => null);
       ouvert = true;
-      bouger();
-      for (const quoi of ["levelchange", "chargingchange"]) batterie?.addEventListener(quoi, bouger);
+      relancer();
+      let arret = immobile();
+      const verifier = () => { if (arret !== immobile()) { arret = !arret; relancer(); } };
+      for (const quoi of ["levelchange", "chargingchange"]) batterie?.addEventListener(quoi, verifier);
+      calme.addEventListener("change", verifier);
     }));
-    calme.addEventListener("change", bouger);
-    document.addEventListener("visibilitychange", () => { if (mouvement === "heure") bouger(); });
-    if (mouvement === "raccourcis") for (const quoi of ["pointerover", "focusin"])
-      ecran.addEventListener(quoi, (e) => { const a = e.target.closest(".shortcuts .swatch"); if (a && pieces && ouvert) MOUVEMENTS.raccourcis.viser(a); });
+    for (const quoi of ["pointerover", "focusin"])
+      ecran.addEventListener(quoi, (e) => { const a = e.target.closest(".shortcuts .swatch"); if (a && !a.contains(e.relatedTarget) && pieces && ouvert) viser(a); });
   }
 
   function appliquer() {
