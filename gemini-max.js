@@ -9,25 +9,30 @@
   ];
   const NIVEAU = /Niveau de réflexion|Thinking level/;
   const HAUTS = [/^\s*(Très élevé|Extra[ -]?high|Maximal)/i, /^\s*(Élevé|High)/];
+  const HAUT = /Très élevé|Extra[ -]?high|Maximal|Élevé|High/i;
   const EPUISE = /limite|limit reached|réinitialis|resets/i;
 
   const $ = (s) => document.querySelector(s);
   const menu = () => $('[data-test-id="bard-mode-menu-button"]');
   const saisie = () => $("input-area-v2 .ql-editor");
   const ouvert = () => menu()?.getAttribute("aria-expanded") === "true";
-  const entree = (motif) => [...document.querySelectorAll("gem-menu-item")].find((e) => motif.test(e.textContent));
+  // la dernière : un menu qui se referme laisse un instant ses vieilles entrées
+  const entree = (motif) => [...document.querySelectorAll("gem-menu-item")].findLast((e) => motif.test(e.textContent));
   const coche = (e) => e.getAttribute("aria-checked") === "true";
   const grise = (e) => e.getAttribute("aria-disabled") === "true" || e.hasAttribute("disabled") || EPUISE.test(e.textContent);
   const pause = (ms) => new Promise((ok) => setTimeout(ok, ms));
+  // le bouton affiche le modèle et le niveau : « Neon Élevé »
+  const affiche = (motif) => motif.test(menu()?.textContent ?? "");
+  const bon = () => affiche(MODELES[0].bouton) && affiche(HAUT);
 
-  let tour = 0, main = false, occupe = false, faite = null;
+  let tour = 0, main = false, occupe = false, faite = null, clics = 0;
 
-  const attendre = async (test, ms) => {
+  const attendre = async (test, ms, pas = 16) => {
     const fin = Date.now() + ms;
     for (;;) {
       const r = test();
       if (r || Date.now() > fin) return r;
-      await pause(50);
+      await pause(pas);
     }
   };
   const manque = (quoi) => Object.assign(new Error(quoi), { quoi });
@@ -45,7 +50,7 @@ html.gemini-max [popover]:has(gem-menu-item) { opacity: 0 !important; pointer-ev
   const montrer = () => document.documentElement.classList.remove("gemini-max");
 
   const fermer = async () => {
-    if (await attendre(() => !ouvert(), 600)) return;
+    if (await attendre(() => !ouvert(), 300)) return;
     menu()?.click();
     if (await attendre(() => !ouvert(), 600)) return;
     $(".cdk-overlay-backdrop")?.click();
@@ -56,17 +61,27 @@ html.gemini-max [popover]:has(gem-menu-item) { opacity: 0 !important; pointer-ev
   };
 
   const ouvrir = async (mien, motif, quoi) => {
-    // page tout juste chargée : le premier clic peut se perdre
-    for (let i = 0; i < 3; i++) {
+    // page tout juste chargée : un clic peut se perdre, on recommence dès que le menu tarde
+    const fin = Date.now() + 10000;
+    let depuis = 0, vides = 0;
+    while (Date.now() < fin && vides < 3) {
       verifier(mien);
-      if (!ouvert()) menu().click();
-      const e = await attendre(() => entree(motif), 2000);
+      const e = ouvert() && entree(motif);
       if (e) return e;
+      const attente = Date.now() - depuis;
+      if (ouvert() ? attente > 1500 : attente > 400) {
+        if (ouvert()) vides++;
+        menu()?.click();
+        clics++;
+        depuis = Date.now();
+      }
+      await pause(16);
     }
     throw manque(quoi);
   };
 
   const modele = async (mien) => {
+    if (affiche(MODELES[0].bouton)) return { nom: MODELES[0].nom, epuises: [], change: false };
     const epuises = [];
     for (const m of MODELES) {
       let e = await ouvrir(mien, m.entree, m.nom);
@@ -74,7 +89,7 @@ html.gemini-max [popover]:has(gem-menu-item) { opacity: 0 !important; pointer-ev
       if (coche(e)) return { nom: m.nom, epuises, change: false };
       for (let i = 0; i < 3; i++) {
         e.click();
-        if (await attendre(() => !ouvert() && m.bouton.test(menu().textContent), 2000)) return { nom: m.nom, epuises, change: true };
+        if (await attendre(() => !ouvert() && affiche(m.bouton), 2000)) return { nom: m.nom, epuises, change: true };
         e = await ouvrir(mien, m.entree, m.nom);
       }
       epuises.push(m.nom);
@@ -83,14 +98,15 @@ html.gemini-max [popover]:has(gem-menu-item) { opacity: 0 !important; pointer-ev
   };
 
   const niveau = async (mien) => {
+    if (bon()) return { nom: menu().textContent.match(HAUT)[0], change: false };
     const meilleur = () => HAUTS.map(entree).find(Boolean);
     let haut = null;
-    for (let i = 0; i < 4 && !haut; i++) {
+    for (let i = 0; i < 6 && !haut; i++) {
       (await ouvrir(mien, NIVEAU, "Niveau de réflexion")).click();
-      haut = await attendre(meilleur, 1500);
+      haut = await attendre(meilleur, 800);
     }
     if (!haut) throw manque("Élevé");
-    const nom = haut.textContent.match(/Très élevé|Extra[ -]?high|Maximal|Élevé|High/i)?.[0];
+    const nom = haut.textContent.match(HAUT)?.[0];
     if (coche(haut)) return { nom, change: false };
     haut.click();
     if (!(await attendre(() => !haut.isConnected || coche(haut), 4000))) throw manque(`${nom} refusé`);
@@ -109,7 +125,9 @@ html.gemini-max [popover]:has(gem-menu-item) { opacity: 0 !important; pointer-ev
 
   // il tape pendant que le menu invisible a le focus : la lettre doit aller dans sa zone de saisie
   const touche = (e) => {
-    if (!e.isTrusted || e.ctrlKey || e.metaKey || e.altKey || (e.key.length !== 1 && e.key !== "Enter")) return;
+    const coller = e.ctrlKey && !e.altKey && e.key.toLowerCase() === "v";
+    if (!e.isTrusted || e.metaKey || ((e.ctrlKey || e.altKey) && !coller)) return;
+    if (e.key.length !== 1 && e.key !== "Enter" && e.key !== "Backspace") return;
     const zone = saisie();
     if (!zone || zone.contains(e.target) || e.target.matches?.("input, textarea")) return;
     zone.focus();
@@ -117,7 +135,7 @@ html.gemini-max [popover]:has(gem-menu-item) { opacity: 0 !important; pointer-ev
     if (e.key === "Enter") e.preventDefault();
   };
 
-  const regler = async (mien) => {
+  const regler = async (mien, reprise = false) => {
     if (document.visibilityState !== "visible") {
       await new Promise((ok) => {
         const voir = () => {
@@ -130,39 +148,65 @@ html.gemini-max [popover]:has(gem-menu-item) { opacity: 0 !important; pointer-ev
     }
     if (mien !== tour) return;
     const debut = Date.now();
-    if (!(await attendre(() => mien !== tour || (saisie() && menu()), 30000))) {
-      globalThis.journal?.erreur("gemini_bouton_absent", { quoi: saisie() ? "menu du modèle" : "zone de saisie" });
+    const etapes = { avant_script: arrivee };
+    let depuis = debut;
+    const etape = (nom) => {
+      etapes[nom] = Date.now() - depuis;
+      depuis = Date.now();
+    };
+    const pret = () => {
+      if (saisie()) etapes.saisie ??= Date.now() - debut;
+      return saisie() && menu();
+    };
+    if (!(await attendre(() => mien !== tour || pret(), 30000, 50))) {
+      globalThis.journal?.erreur("gemini_bouton_absent", { quoi: saisie() ? "menu du modèle" : "zone de saisie", etapes });
       return;
     }
     if (mien !== tour || main || ouvert()) return;
     await attendre(() => !occupe, 15000);
     if (mien !== tour || main) return;
+    etape("page");
+
+    if (bon()) {
+      globalThis.journal?.noter("gemini_regle", { modele: MODELES[0].nom, niveau: menu().textContent.match(HAUT)[0], change: false, ms: Date.now() - debut, etapes, clics: 0, reprise });
+      // au chargement, Gemini peut encore remettre son choix par défaut
+      await pause(1500);
+      if (mien === tour && !main && !occupe && menu() && !bon() && !reprise) regler(mien, true);
+      return;
+    }
 
     occupe = true;
+    clics = 0;
     const retour = document.activeElement?.matches("input, textarea, [contenteditable=true]") ? document.activeElement : null;
-    const secours = setTimeout(montrer, 15000);
+    const secours = setTimeout(montrer, 25000);
     window.addEventListener("keydown", touche, true);
     cacher();
+    let fait = null;
     try {
       const m = await modele(mien);
+      etape("modele");
       const n = await niveau(mien);
-      globalThis.journal?.noter("gemini_regle", { modele: m.nom, niveau: n.nom, change: m.change || n.change, ms: Date.now() - debut });
+      etape("niveau");
+      fait = { modele: m.nom, niveau: n.nom, change: m.change || n.change, ms: Date.now() - debut };
       if (m.epuises.length) {
         globalThis.journal?.alerte("gemini_repli", { de: m.epuises.join(", "), a: m.nom });
         dire(`${m.epuises.join(", ")} indisponible (limite ?) : ${m.nom} choisi`);
       }
     } catch (e) {
-      if (e.quoi !== "") globalThis.journal?.erreur("gemini_bouton_absent", { quoi: e.quoi ?? e.name });
+      if (e.quoi !== "") globalThis.journal?.erreur("gemini_bouton_absent", { quoi: e.quoi ?? e.name, etapes, clics, ms: Date.now() - debut });
     } finally {
-      if (!main) {
-        await fermer();
-        await pause(200);
+      if (!main) await fermer();
+      const zone = retour?.isConnected ? retour : saisie();
+      if (!main && zone && (document.activeElement === document.body || document.activeElement === menu())) zone.focus();
+      if (fait) {
+        etape("fermeture");
+        globalThis.journal?.noter("gemini_regle", { ...fait, etapes, clics, reprise });
       }
+      if (!main) await pause(200);
       montrer();
       clearTimeout(secours);
       window.removeEventListener("keydown", touche, true);
-      const zone = retour?.isConnected ? retour : saisie();
-      if (!main && zone && (document.activeElement === document.body || document.activeElement === menu())) zone.focus();
+      if (!main && zone?.isConnected && (document.activeElement === document.body || document.activeElement === menu())) zone.focus();
       occupe = false;
     }
   };
@@ -174,6 +218,8 @@ html.gemini-max [popover]:has(gem-menu-item) { opacity: 0 !important; pointer-ev
     }
   }, true);
 
+  // âge de la page au premier passage du script ; ensuite 0, la page est déjà là
+  let arrivee = Math.round(performance.now());
   const guetter = () => {
     const ici = NEUVE.test(location.pathname) && !$("user-query, model-response") ? location.pathname : null;
     if (ici === faite) return;
@@ -182,6 +228,7 @@ html.gemini-max [popover]:has(gem-menu-item) { opacity: 0 !important; pointer-ev
     if (ici === null) return;
     main = false;
     regler(tour);
+    arrivee = 0;
   };
 
   // dans une discussion, rien ne change tant que l'adresse ne change pas : pas de minuteur
@@ -189,7 +236,10 @@ html.gemini-max [popover]:has(gem-menu-item) { opacity: 0 !important; pointer-ev
   const suivre = () => {
     guetter();
     clearInterval(minuteur);
-    if (NEUVE.test(location.pathname)) minuteur = setInterval(guetter, 400);
+    if (!NEUVE.test(location.pathname)) return;
+    minuteur = setInterval(guetter, 400);
+    // l'ancienne discussion met un instant à quitter la page
+    for (const ms of [50, 100, 200]) setTimeout(guetter, ms);
   };
   suivre();
   navigation.addEventListener("currententrychange", suivre);
