@@ -40,6 +40,8 @@ Pour l'Université de Montpellier (les adresses sont dans `manifest.json` et `fa
 
 ## Installation
 
+**Télécharger :** [dernière version](https://github.com/glime32/nouvel-onglet-cours/releases/latest), prêt à servir.
+
 1. Télécharge ce dépôt (*Code → Download ZIP*) et décompresse-le.
 2. Ouvre `chrome://extensions` (ou `helium://extensions`) et active le *Mode développeur*.
 3. *Charger l'extension non empaquetée* → choisis le dossier. Ouvre un nouvel onglet et clique *Conserver*.

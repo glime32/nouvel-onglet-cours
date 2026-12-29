@@ -40,6 +40,8 @@ For the University of Montpellier (addresses in `manifest.json` and `fac-*.js`):
 
 ## Install
 
+**Download:** [latest release](https://github.com/glime32/nouvel-onglet-cours/releases/latest), ready to use.
+
 1. Download this repo (*Code → Download ZIP*) and unzip it.
 2. Open `chrome://extensions` (or `helium://extensions`) and turn on *Developer mode*.
 3. *Load unpacked* → pick the folder. Open a new tab and choose *Keep it*.
