@@ -1,6 +1,16 @@
 /* Un onglet WhatsApp toujours chargé et connecté, sur les PC cités dans cours.js (whatsapp: ["yoga"]).
    Seuls l'état de connexion et le droit de notifier sont lus dans la page, jamais un nom ni un message.
    Aucun réveil de plus : suit l'alarme de recharge-seule.js (5 min), et une alarme d'une minute quand ça cloche. */
+// le nom de ce PC dans cours.js : "yoga", "fixe", ou rien s'il ne répond pas
+async function quelPC() {
+  let { whatsappIci: ici } = await chrome.storage.session.get("whatsappIci");
+  if (!ici) {
+    ici = (await chrome.runtime.sendNativeMessage("com.glime.lien", { cmd: "qui" }).catch(() => null))?.ici;
+    if (ici) await chrome.storage.session.set({ whatsappIci: ici });
+  }
+  return ici;
+}
+
 (() => {
   const URL_WA = "https://web.whatsapp.com/";
   const SUITE = "whatsapp-suite";
@@ -17,13 +27,7 @@
 
   async function concerne() {
     const pcs = self.NOUVEL_ONGLET?.whatsapp || [];
-    if (!pcs.length) return false;
-    let { whatsappIci: ici } = await chrome.storage.session.get("whatsappIci");
-    if (!ici) {
-      ici = (await chrome.runtime.sendNativeMessage("com.glime.lien", { cmd: "qui" }).catch(() => null))?.ici;
-      if (ici) await chrome.storage.session.set({ whatsappIci: ici });
-    }
-    return pcs.includes(ici);
+    return pcs.length > 0 && pcs.includes(await quelPC());
   }
 
   // joué dans la page
