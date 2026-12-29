@@ -53,6 +53,13 @@
         r.rendu[nom] = -1;
       }
     };
+    // le moteur des appels vide son journal de débogage 5 fois par seconde, même sans appel ; arrêté, ses lignes passent autrement
+    rendre("boucle", () => {
+      const nom = Object.keys(window.require("__debug").modulesMap).find((x) => /LogDrainer$/.test(x));
+      if (!nom) return 0;
+      window.require(nom).stopLogDrainer();
+      return 1;
+    });
     try {
       for (const c of window.require("WAWebMemoryPressureCacheRegistry").getMemoryPressureCaches()) rendre(c.name, c.release);
       rendre("medias", () => window.require("WAWebMediaInMemoryBlobCache").InMemoryMediaBlobCache.trimUnusedTo(0));
@@ -77,7 +84,8 @@
     if (t.active) return v && chrome.storage.session.remove("whatsappVide");
     const ici = Date.now();
     if (!v || v.id !== t.id) return chrome.storage.session.set({ whatsappVide: { id: t.id, apres: ici + 4.5 * 60000 } });
-    if (ici < v.apres) return;
+    // du son : un appel ou un vocal en cours
+    if (ici < v.apres || t.audible) return;
     await chrome.storage.session.set({ whatsappVide: { id: t.id, apres: ici + 59 * 60000 } });
     const r = await dans(t.id, vider);
     if (r) journal.noter("whatsapp_allege", { tas: r.avant, ...r.rendu });
