@@ -2,7 +2,7 @@
    (ressources, dossiers, sections des cours en tuiles) et comparé à ce qui était
    déjà là. Un fichier nouveau, ou dont la taille a changé, et que l'extension n'a
    pas déjà rangé, est annoncé une fois par une notification. La première passe
-   prend l'état de départ (copie locale vérifiée complète le 25/11) et le compte
+   prend l'état de départ et le compte
    comme téléchargé, pour que « Tout télécharger » ne refasse pas de doublons. */
 
 const VERIF_JOUR = 20 * 3600e3;

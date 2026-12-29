@@ -31,13 +31,14 @@ async function echeancesMoodle() {
   }
 }
 
-// Son groupe est la double licence maths-info ; un groupe à lettre cité seul n'est jamais le sien.
-const GROUPE_SIEN = /double[\s-]*licences?|\bDL\b|\bmaths?[\s/-]*info(?:rmatique)?\b/i;
+// « groupe » de cours.js ; un groupe à lettre cité seul est alors celui des autres. Sans réglage, tout est gardé.
+const GROUPE_SIEN = (self.NOUVEL_ONGLET || {}).groupe;
 // lettre en majuscule seulement : « groupe d'étude » n'est pas le groupe D
 const GROUPE_AUTRE = /\b(?:[Gg]roupes?|GROUPES?|[Gg][Rr][Pp]?s?)\b[\s.:]*[A-H](?![\w'’])|\b(?:[Mm]aths?|MATHS?)[\s-][A-H](?![\w'’])|\b(?:CUPGE|PEIP|EEA)\b/;
 const GROUPE_FLOU = /\b(?:groupes?|grp?s?)\b[\s.:]*(?:TD|TP)?[\s.:]*\d|tiers[\s-]*temps/i;
 
 function groupeEcheance(e, connu) {
+  if (!GROUPE_SIEN) return "sien";
   const texte = (t) => entites(t.replace(/<[^>]*>|&nbsp;/g, " "));
   const titre = texte([e.name, e.activityname, e.groupname].filter(Boolean).join(" "));
   const detail = texte(String(e.description || ""));
@@ -60,7 +61,7 @@ function trierEcheances(travaux, agenda) {
   const ecrits = agenda.filter((e) => !e.modulename && ["course", "group"].includes(e.eventtype));
   const titres = new Map();
   for (const g of (self.NOUVEL_ONGLET || {}).groupes || []) for (const c of g.cours || []) titres.set(String(c.id), c.titre);
-  const siens = new Set([...titres.keys(), ...((self.NOUVEL_ONGLET || {}).infos || []).filter((i) => GROUPE_SIEN.test(i.titre)).map((i) => String(i.id))]);
+  const siens = new Set([...titres.keys(), ...((self.NOUVEL_ONGLET || {}).infos || []).filter((i) => GROUPE_SIEN?.test(i.titre)).map((i) => String(i.id))]);
   const triees = [...parTravail.values(), ...ecrits]
     .map((e) => {
       const cours = e.course || {};

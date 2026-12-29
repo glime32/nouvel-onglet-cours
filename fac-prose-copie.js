@@ -59,7 +59,7 @@
       calque = null;
       if (prete) chrome.runtime.sendMessage({ type: "proseAJour" }).catch(() => {});
     }
-    // jour lent (vu le 23/12) : l'erreur ou les cours peuvent arriver après une minute
+    // jour lent : l'erreur ou les cours peuvent arriver après une minute
     if (!prete && attente < 240e3) return;
     clearInterval(tic);
     if (prete) garder();

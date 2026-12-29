@@ -14,6 +14,14 @@
    ========================================================================== */
 
 self.NOUVEL_ONGLET = {
+  // Minutes par jour sur YouTube et Pinterest, puis un voile jusqu'à minuit. Vide : aucune limite.
+  // Exemple : { youtube: 60, pinterest: 15 }
+  limites: {},
+
+  // Mots de ton groupe dans les échéances de Moodle, pour écarter celles des autres groupes.
+  // Exemple : /groupe B/i. null : toutes les échéances s'affichent.
+  groupe: null,
+
   marque: "L1 · Maths-Info",
 
   // Écran du haut : les gros raccourcis

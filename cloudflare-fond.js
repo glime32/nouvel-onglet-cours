@@ -1,4 +1,4 @@
-/* Bouton « Bloqué ? » à côté de chaque case Cloudflare (sa réponse CFB1, 23/12). Le cadre de Cloudflare qui se charge
+/* Bouton « Bloqué ? » à côté de chaque case Cloudflare. Le cadre de Cloudflare qui se charge
    réveille ce code : aucune autre page ne porte quoi que ce soit. */
 (() => {
   chrome.webNavigation.onCommitted.addListener(

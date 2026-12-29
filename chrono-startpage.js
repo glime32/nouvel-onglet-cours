@@ -1,4 +1,4 @@
-/* Où passe le temps d'une recherche Startpage (« sa prend 500ans », 24/12) : durées seulement, dans le journal commun.
+/* Où passe le temps d'une recherche Startpage : durées seulement, dans le journal commun.
    Jamais la recherche, un mot de la page ni l'adresse. */
 (() => {
   if (window !== top || !/^\/(sp|do)\/[a-z]*search/.test(location.pathname)) return;
@@ -29,7 +29,7 @@
   guet.observe(document, { childList: true, subtree: true });
   const limite = setTimeout(() => dire(document.querySelector("#anubis_challenge") ? "verification_longue" : "sans_resultat", ms()), 20000);
 
-  // les vignettes : quand elles arrivent, et le temps que met chacune sur le réseau (« quand tu cherche dans image »)
+  // les vignettes : quand elles arrivent, et le temps que met chacune sur le réseau
   const vues = [];
   document.addEventListener("load", ({ target: i }) => {
     if (i.localName !== "img" || i.naturalWidth < 60) return;
@@ -50,7 +50,7 @@
   addEventListener("pagehide", vignettes);
   addEventListener("pagehide", () => dire(document.querySelector("#anubis_challenge") ? "verification" : "quittee", ms()));
 
-  // ce qui retient l'affichage : images longues, et fichiers que la page attend avant de dessiner (« toute noire », 24/12)
+  // ce qui retient l'affichage : images longues, et fichiers que la page attend avant de dessiner
   const images = [];
   // Chromium ne nomme pas les scripts d'extension : un battement qui saute dit que le fil était occupé, sinon la page attendait
   const occupe = [];

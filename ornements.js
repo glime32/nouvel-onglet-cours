@@ -1,4 +1,4 @@
-// Ornements du thème noir et or, calculés ici : aucune image du jeu. Repris de ~/claude/theme-sombre/apercus/silver/ornements.js.
+// Ornements du thème noir et or, calculés ici : aucune image du jeu.
 const f1 = v => Math.round(v * 10) / 10;
 const pol = (cx, cy, r, a) => [cx + r * Math.cos(a), cy + r * Math.sin(a)];
 const chemin = p => 'M' + p.map(q => f1(q[0]) + ' ' + f1(q[1])).join('L');

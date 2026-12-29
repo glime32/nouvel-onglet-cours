@@ -1,19 +1,19 @@
-/* Limites du jour dans Helium (ses réponses du 16/12, JE4 : « sur le pc dans helium je veux que tu limite
-   youtube a 1H30 par jour peut importe le contexte et je veux que tu limite pinterest sur pc a 10min par jour »).
+/* Limites du jour, réglées par « limites » dans cours.js ; sans ce réglage, rien ne tourne.
    Compte le temps d'un site quand son onglet est devant dans la fenêtre active (et qu'on n'est pas absent) ou
-   quand il joue du son. Les vidéos dans Moodle ou le site de révision ne comptent pas : seul l'onglet du site
-   lui-même compte. Passé la limite, limite.js couvre ses onglets jusqu'à minuit. */
-// 18/12 : « c les vacance passe youtube a 3h sur le lenovo » ; mêmes vacances que Rempart (Taches.vacances)
-const enVacances = (d = new Date()) => d >= new Date("2026-12-18T00:00:00") && d < new Date("2027-01-04T00:00:00");
+   quand il joue du son. Une vidéo lue dans une autre page ne compte pas. Passé la limite, limite.js couvre
+   les onglets du site jusqu'à minuit. */
+const limiteJour = () => new Date().toLocaleDateString("sv");
+const limiteMinutes = (cle) => {
+  const r = self.NOUVEL_ONGLET?.limites || {};
+  const v = r.vacances;
+  return (v && limiteJour() >= v.du && limiteJour() <= v.au && v[cle]) || r[cle];
+};
 
 const LIMITES = [
-  { cle: "youtube", nom: "YouTube", get min() { return enVacances() ? 180 : 90; }, re: /^https?:\/\/(www\.|m\.)?youtube\.com\//i },
-  { cle: "pinterest", nom: "Pinterest", min: 10, re: /^https?:\/\/([a-z]+\.)?(pinterest\.[a-z.]+|pin\.it)\//i },
-];
-// son choix JE11a : en place le jeudi 17/12 au soir, après le CC2
-const LIMITES_DEPUIS = new Date("2026-12-17T18:00:00").getTime();
+  { cle: "youtube", nom: "YouTube", re: /^https?:\/\/(www\.|m\.)?youtube\.com\//i, get min() { return limiteMinutes("youtube"); } },
+  { cle: "pinterest", nom: "Pinterest", re: /^https?:\/\/([a-z]+\.)?(pinterest\.[a-z.]+|pin\.it)\//i, get min() { return limiteMinutes("pinterest"); } },
+].filter((l) => l.min > 0);
 
-const limiteJour = () => new Date().toLocaleDateString("sv");
 const limiteDe = (url) => LIMITES.find((l) => l.re.test(url || ""));
 
 async function limitesEtat() {
@@ -42,7 +42,6 @@ let limitesFile = Promise.resolve();
 const limitesCompter = () => (limitesFile = limitesFile.then(limitesReleve, limitesReleve));
 
 async function limitesReleve() {
-  if (Date.now() < LIMITES_DEPUIS) return;
   const e = await limitesEtat();
   const now = Date.now();
   const avant = e.devant.length;
@@ -81,20 +80,23 @@ async function limitesGuetter(ouvert) {
   if (!(await chrome.alarms.get("limites"))) await chrome.alarms.create("limites", { periodInMinutes: 0.5 });
 }
 
-chrome.alarms.onAlarm.addListener((a) => a.name === "limites" && limitesCompter());
-chrome.tabs.onActivated.addListener(() => limitesCompter());
-chrome.windows.onFocusChanged.addListener(() => limitesCompter());
-chrome.idle.onStateChanged.addListener(() => limitesCompter());
 async function limitesOnglet(id, ch, t) {
   if (!ch.url && !("audible" in ch) && ch.status !== "complete") return;
   await limitesCompter();
   const l = limiteDe(t.url);
-  if (!l || ch.status !== "complete" || Date.now() < LIMITES_DEPUIS) return;
+  if (!l || ch.status !== "complete") return;
   const e = await limitesEtat();
   if ((e.ms[l.cle] || 0) >= l.min * 60_000) limitesCouvrir(l, t);
 }
-chrome.tabs.onUpdated.addListener(limitesOnglet);
-chrome.webNavigation.onCommitted.addListener((d) => d.frameId === 0 && limitesCompter(), {
-  url: [{ hostSuffix: "youtube.com" }, { hostContains: "pinterest." }, { hostEquals: "pin.it" }],
-});
-limitesCompter();
+
+if (LIMITES.length) {
+  chrome.alarms.onAlarm.addListener((a) => a.name === "limites" && limitesCompter());
+  chrome.tabs.onActivated.addListener(() => limitesCompter());
+  chrome.windows.onFocusChanged.addListener(() => limitesCompter());
+  chrome.idle.onStateChanged.addListener(() => limitesCompter());
+  chrome.tabs.onUpdated.addListener(limitesOnglet);
+  chrome.webNavigation.onCommitted.addListener((d) => d.frameId === 0 && limitesCompter(), {
+    url: [{ hostSuffix: "youtube.com" }, { hostContains: "pinterest." }, { hostEquals: "pin.it" }],
+  });
+  limitesCompter();
+} else chrome.alarms.clear("limites");

@@ -1,6 +1,6 @@
 /* Sous-titres de YouTube qui ne s'affichent pas : note seulement ce que YouTube répond (journal commun).
    Une réponse vide avec la preuve « pot » est une panne de son côté, signalée aussi dans Brave et Firefox depuis
-   novembre 2026 (brave-browser n° 61992). Mesuré le 23/12 : après deux réponses vides, son lecteur ne redemande plus
+   novembre 2026 (brave-browser n° 61992). Après deux réponses vides, son lecteur ne redemande plus
    rien, ni par sa commande « reload », ni par le bouton CC, ni en changeant de langue. Seul F5 relance. */
 (() => {
   const autre = window.sousTitres;

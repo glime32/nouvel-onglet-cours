@@ -1,7 +1,6 @@
 // Recharge l'extension quand la version de son manifest.json change sur le disque.
 // Copie de ~/claude/tools/recharge-seule/recharge-seule.js, à charger en tête du service worker.
-// Helium ferme les onglets qui montrent une page de l'extension quand elle se recharge (le 2/12 à
-// 1 h 47 et 11 h 45 : 38 vidéos en attente de Nouvel onglet perdues). Juste avant de recharger, on
+// Helium ferme les onglets qui montrent une page de l'extension quand elle se recharge. Juste avant de recharger, on
 // note ces onglets (permission "storage") ; juste après, on les recrée en arrière-plan, à leur
 // place et dans leur groupe. Sans note (rechargement par l'ancien code), on les reprend dans
 // « Récemment fermés » (permission "sessions"), sans groupe. Jamais chrome.sessions.restore :

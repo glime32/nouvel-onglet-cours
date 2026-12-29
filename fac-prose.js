@@ -24,7 +24,7 @@ if (/\/prose-etudiant\/protected\//.test(location.pathname)) {
       if (suivre) location.assign(lien.href);
       return;
     }
-    // il arrive que le bouton reste sans lien (vu le 23/12) : recharger une fois suffit
+    // il arrive que le bouton reste sans lien : recharger une fois suffit
     if (!vide && document.querySelector('a[target="_blank"][href=""]')) vide = Date.now();
     if (vide && Date.now() - vide > 10e3 && !sessionStorage.getItem(VIDE)) {
       clearInterval(tic);

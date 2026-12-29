@@ -98,7 +98,7 @@
   }
 
   // jamais un onglet pris à Claude in Chrome ou à Codex : Claude perdrait son onglet
-  // et fermerait le groupe « youtube » en croyant fermer le sien (2/12)
+  // et fermerait le groupe « youtube » en croyant fermer le sien
   async function dansUnGroupeOutil(t) {
     if (t.groupId == null || t.groupId < 0) return false;
     const autre = await chrome.tabGroups.get(t.groupId).catch(() => null);
