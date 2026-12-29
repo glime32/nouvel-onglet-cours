@@ -7,6 +7,10 @@
 // « Récemment fermés » (permission "sessions"), sans groupe. Jamais chrome.sessions.restore :
 // il met l'onglet au premier plan, et une page « en attente » lancerait sa vidéo.
 (() => {
+  // AutoSkip seul sait si un lecteur d'épisode est ouvert, en lecture ou en pause. On ne le lui demande que quand une version
+  // neuve attend, et il répond oui ou non. Absent, éteint ou trop ancien : personne ne répond, et on n'attend pas.
+  const AUTOSKIP = 'ioappboflhehapjnmelbjjnefpglopec';
+  const lecteurOuvert = () => globalThis.attendreRecharge?.() ?? chrome.runtime.sendMessage(AUTOSKIP, 'lecteur ouvert ?');
   const moi = chrome.runtime.getURL('');
   const CLE = 'recharge-seule';
   const noter = async () => {
@@ -27,6 +31,8 @@
     try {
       const r = await fetch(chrome.runtime.getURL('manifest.json'), { cache: 'no-store' });
       if ((await r.json()).version === chrome.runtime.getManifest().version) return;
+      // On redemande cinq minutes plus tard
+      if ((await lecteurOuvert().catch(() => false)) === true) return;
       await noter().catch(() => {});
       chrome.runtime.reload();
     } catch {}

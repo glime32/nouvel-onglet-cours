@@ -40,12 +40,47 @@
     return { etat, droit: Notification.permission === "granted" };
   }
 
-  async function sonder(tabId) {
+  // joué dans la page : le nettoyage que WhatsApp garde pour une mémoire à moitié pleine, jamais atteinte ici.
+  // Médias plus affichés, messages des conversations fermées, calculs gardés : tout se relit sur le disque.
+  function vider() {
+    if (!document.hidden) return null;
+    const tas = () => Math.round((performance.memory?.usedJSHeapSize || 0) / 1e6);
+    const r = { avant: tas(), rendu: {} };
+    const rendre = (nom, f) => {
+      try {
+        r.rendu[nom] = f();
+      } catch {
+        r.rendu[nom] = -1;
+      }
+    };
+    try {
+      for (const c of window.require("WAWebMemoryPressureCacheRegistry").getMemoryPressureCaches()) rendre(c.name, c.release);
+      rendre("medias", () => window.require("WAWebMediaInMemoryBlobCache").InMemoryMediaBlobCache.trimUnusedTo(0));
+      rendre("getters", window.require("WAWebGetters").clearAllGetterCaches);
+    } catch {
+      r.rendu.modules = -1;
+    }
+    return r;
+  }
+
+  async function dans(tabId, func) {
     const r = await Promise.race([
-      chrome.scripting.executeScript({ target: { tabId }, world: "MAIN", func: lire }).catch(() => null),
+      chrome.scripting.executeScript({ target: { tabId }, world: "MAIN", func }).catch(() => null),
       new Promise((ok) => setTimeout(ok, 5000)),
     ]);
-    return r?.[0]?.result || { etat: "MUET", droit: true };
+    return r?.[0]?.result;
+  }
+
+  // caché depuis 5 min, puis une fois par heure
+  async function alleger(t) {
+    const { whatsappVide: v } = await chrome.storage.session.get("whatsappVide");
+    if (t.active) return v && chrome.storage.session.remove("whatsappVide");
+    const ici = Date.now();
+    if (!v || v.id !== t.id) return chrome.storage.session.set({ whatsappVide: { id: t.id, apres: ici + 4.5 * 60000 } });
+    if (ici < v.apres) return;
+    await chrome.storage.session.set({ whatsappVide: { id: t.id, apres: ici + 59 * 60000 } });
+    const r = await dans(t.id, vider);
+    if (r) journal.noter("whatsapp_allege", { tas: r.avant, ...r.rendu });
   }
 
   async function garder() {
@@ -73,7 +108,7 @@
     }
 
     const { whatsapp: avant = {} } = await chrome.storage.local.get("whatsapp");
-    const { etat, droit } = t.status === "complete" ? await sonder(t.id) : { etat: "CHARGE", droit: true };
+    const { etat, droit } = t.status === "complete" ? (await dans(t.id, lire)) || { etat: "MUET", droit: true } : { etat: "CHARGE", droit: true };
     const bon = etat === "CONNECTED" || etat === "AFFICHE";
     // sans réseau, rien à réparer : WhatsApp se reconnecte seul
     if (!bon && !navigator.onLine) return;
@@ -90,6 +125,7 @@
       await chrome.storage.local.set({ whatsapp: { etat, rates, geste, dit } });
       if (avant.etat !== etat || avant.geste !== geste) journal.noter("whatsapp", { etat, rates, geste });
     }
+    if (bon) return alleger(t);
     if (rates === 1) return revoir(1);
     // rechargé au 2e, 4e, 8e échec… : jamais en boucle, ni sous ses yeux
     const devant = t.active && fenetres.some((f) => f.focused && f.id === t.windowId);
