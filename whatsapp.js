@@ -40,34 +40,22 @@
     return { etat, droit: Notification.permission === "granted" };
   }
 
-  // joué dans la page : le nettoyage que WhatsApp garde pour une mémoire à moitié pleine, jamais atteinte ici.
-  // Médias plus affichés, messages des conversations fermées, calculs gardés : tout se relit sur le disque.
-  function vider() {
-    if (!document.hidden) return null;
-    const tas = () => Math.round((performance.memory?.usedJSHeapSize || 0) / 1e6);
-    const r = { avant: tas(), rendu: {} };
-    const rendre = (nom, f) => {
+  // joué dans la page : le moteur d'appels est-il chargé, et pourquoi
+  function moteur() {
+    const lire = (f) => {
       try {
-        r.rendu[nom] = f();
+        return f();
       } catch {
-        r.rendu[nom] = -1;
+        return null;
       }
     };
-    // le moteur des appels vide son journal de débogage 5 fois par seconde, même sans appel ; arrêté, ses lignes passent autrement
-    rendre("boucle", () => {
-      const nom = Object.keys(window.require("__debug").modulesMap).find((x) => /LogDrainer$/.test(x));
-      if (!nom) return 0;
-      window.require(nom).stopLogDrainer();
-      return 1;
-    });
-    try {
-      for (const c of window.require("WAWebMemoryPressureCacheRegistry").getMemoryPressureCaches()) rendre(c.name, c.release);
-      rendre("medias", () => window.require("WAWebMediaInMemoryBlobCache").InMemoryMediaBlobCache.trimUnusedTo(0));
-      rendre("getters", window.require("WAWebGetters").clearAllGetterCaches);
-    } catch {
-      r.rendu.modules = -1;
-    }
-    return r;
+    return {
+      cache: document.hidden,
+      pose: window.appelsALaDemande || 0,
+      charge: lire(() => window.require("WAWebVoipInitEventEmitter").VoipInitEventEmitter.getIsVoipInited()),
+      raison: lire(() => window.require("WAWebVoipBootInitDecision").getVoipBootInitDecisionReason()),
+      tas: Math.round((performance.memory?.usedJSHeapSize || 0) / 1e6),
+    };
   }
 
   async function dans(tabId, func) {
@@ -78,17 +66,21 @@
     return r?.[0]?.result;
   }
 
-  // caché depuis 5 min, puis une fois par heure
+  // whatsapp-page.js n'agit que sur une page qui se charge : une ancienne est rechargée une fois, cachée depuis 5 min et sans son
   async function alleger(t) {
-    const { whatsappVide: v } = await chrome.storage.session.get("whatsappVide");
-    if (t.active) return v && chrome.storage.session.remove("whatsappVide");
-    const ici = Date.now();
-    if (!v || v.id !== t.id) return chrome.storage.session.set({ whatsappVide: { id: t.id, apres: ici + 4.5 * 60000 } });
-    // du son : un appel ou un vocal en cours
-    if (ici < v.apres || t.audible) return;
-    await chrome.storage.session.set({ whatsappVide: { id: t.id, apres: ici + 59 * 60000 } });
-    const r = await dans(t.id, vider);
-    if (r) journal.noter("whatsapp_allege", { tas: r.avant, ...r.rendu });
+    if (!(await chrome.scripting.getRegisteredContentScripts({ ids: ["whatsapp-page"] })).length)
+      await chrome.scripting.registerContentScripts([{ id: "whatsapp-page", matches: [URL_WA + "*"], js: ["whatsapp-page.js"], runAt: "document_start", world: "MAIN" }]);
+    const { whatsappCache: v } = await chrome.storage.session.get("whatsappCache");
+    const garderNote = (n) => chrome.storage.session.set({ whatsappCache: { ...v, ...n } });
+    if (t.active) return v?.depuis && garderNote({ depuis: 0 });
+    if (!v?.depuis || v.id !== t.id) return garderNote({ id: t.id, depuis: Date.now() });
+    if (Date.now() - v.depuis < 4.5 * 60000 || t.audible) return;
+    const r = await dans(t.id, moteur);
+    if (!r?.cache) return;
+    const vu = `${r.pose > 0} ${r.charge} ${r.raison}`;
+    if (vu !== v.vu) journal.noter("whatsapp_moteur", r);
+    await garderNote({ vu, fait: v.fait || !r.pose });
+    if (!r.pose && !v.fait) await chrome.tabs.reload(t.id);
   }
 
   async function garder() {
