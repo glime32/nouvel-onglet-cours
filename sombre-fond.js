@@ -1,6 +1,6 @@
 // Tâche de fond : pose sombre.js et paiement.css si « sombrePartout » est allumé (cours.js, ou storage.local qui passe avant). Éteint, rien n'est chargé dans aucune page.
 (() => {
-  const IDS = ["sombre-partout", "sombre-paiement"];
+  const IDS = ["sombre-partout", "sombre-paiement", "sombre-lisible"];
   // les domaines où l'on tape sa carte ou se connecte à sa banque, cadres compris
   const PAIEMENT = ["checkout.stripe.com", "buy.stripe.com", "invoice.stripe.com", "js.stripe.com", "hooks.stripe.com", "checkout.shopify.com",
     "shop.app", "pay.google.com", "payments.google.com", "adyen.com", "adyenpayments.com", "worldline-solutions.com", "payline.com", "payplug.com",
@@ -17,6 +17,7 @@
     await chrome.scripting.registerContentScripts([
       { id: IDS[0], matches: ["http://*/*", "https://*/*"], excludeMatches: PAIEMENT, js: ["sombre.js"], runAt: "document_start" },
       { id: IDS[1], matches: PAIEMENT, css: ["paiement.css"], allFrames: true, runAt: "document_start" },
+      { id: IDS[2], matches: ["http://*/*", "https://*/*"], excludeMatches: PAIEMENT, js: ["lisible.js"], runAt: "document_idle" },
     ]);
   }
 
