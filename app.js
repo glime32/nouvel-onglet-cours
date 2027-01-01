@@ -280,7 +280,22 @@
 
   function initAnimations() {
     const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const scr = { top: $("ecran-raccourcis"), cours: $("cours") };
+    const scr = { top: $("ecran-raccourcis"), cours: $("cours"), edt: $("edt") };
+    const SITE = (C.revision && C.revision.site) || "";
+    const ORDRE = SITE.startsWith("file:") ? ["top", "cours", "edt"] : ["top", "cours"];
+    const voisin = (dir) => ORDRE[ORDRE.indexOf(state) + dir];
+    $("vers-edt").hidden = !ORDRE.includes("edt");
+
+    // le site n'est chargé qu'en arrivant sur l'écran, et relu à chaque fois
+    function chargerEdt() {
+      $("edt-ouvrir").href = SITE + "#/edt";
+      const pose = (oui) => {
+        $("edt-aide").hidden = oui;
+        if (oui) $("edt-site").src = SITE + "?apercu#/edt";
+      };
+      if (window.chrome && chrome.extension) chrome.extension.isAllowedFileSchemeAccess(pose);
+      else pose(true);
+    }
     const wipe = $("wipe");
     const bands = Array.from(wipe.children);
     let state = "top";
@@ -294,6 +309,8 @@
     function show(next) {
       scr.top.hidden = next !== "top";
       scr.cours.hidden = next !== "cours";
+      scr.edt.hidden = next !== "edt";
+      if (next === "edt") chargerEdt();
       window.scrollTo(0, 0);
       state = next;
       const s = scr[next];
@@ -312,7 +329,7 @@
       if (REDUCED) { show(next); cool = performance.now() + 300; return; }
       busy = true;
       wipe.dataset.to = next;
-      wipe.classList.toggle("is-rev", next === "top");
+      wipe.classList.toggle("is-rev", ORDRE.indexOf(next) < ORDRE.indexOf(state));
       bands.forEach((b) => b.style.setProperty("--d", Math.floor(Math.random() * 50) + "ms"));
       wipe.classList.remove("is-out");
       void wipe.offsetWidth;
@@ -334,8 +351,6 @@
     const atEdge = (dir) => dir > 0
       ? innerHeight + scrollY >= document.documentElement.scrollHeight - 2
       : scrollY <= 0;
-    const wanted = () => (state === "top" ? 1 : -1);
-    const other = () => (state === "top" ? "cours" : "top");
 
     addEventListener("scroll", () => { lastScroll = performance.now(); }, { passive: true });
 
@@ -343,24 +358,25 @@
       if (e.ctrlKey || busy) return;
       const now = performance.now();
       const dir = Math.sign(e.deltaY);
-      if (now < cool || dir !== wanted() || !atEdge(dir) || now - lastScroll < 200) { acc = 0; return; }
+      if (now < cool || !voisin(dir) || !atEdge(dir) || now - lastScroll < 200) { acc = 0; return; }
       if (now - accT > 250) acc = 0;
       accT = now;
       acc += Math.abs(e.deltaMode ? e.deltaY * 40 : e.deltaY);
-      if (acc > 40) { acc = 0; go(other()); }
+      if (acc > 40) { acc = 0; go(voisin(dir)); }
     }, { passive: true });
 
     // Écran tactile : glisser vers le haut ou vers le bas
     let touch = null;
     addEventListener("touchstart", (e) => {
-      touch = e.touches.length === 1 ? { y: e.touches[0].clientY, edge: atEdge(wanted()) } : null;
+      touch = e.touches.length === 1 ? { y: e.touches[0].clientY, bas: atEdge(1), haut: atEdge(-1) } : null;
     }, { passive: true });
     addEventListener("touchend", (e) => {
       if (!touch || busy) return;
       const dy = touch.y - e.changedTouches[0].clientY;
-      const ok = touch.edge && Math.abs(dy) > 60 && Math.sign(dy) === wanted();
+      const dir = Math.sign(dy);
+      const ok = Math.abs(dy) > 60 && (dir > 0 ? touch.bas : touch.haut) && voisin(dir);
       touch = null;
-      if (ok) go(other());
+      if (ok) go(voisin(dir));
     }, { passive: true });
 
     addEventListener("keydown", (e) => {
@@ -369,9 +385,10 @@
       const k = e.key;
       const down = k === "ArrowDown" || k === "PageDown" || k === "End" || (k === " " && !e.shiftKey);
       const up = k === "ArrowUp" || k === "PageUp" || k === "Home" || (k === " " && e.shiftKey);
-      if ((state === "top" && down && atEdge(1)) || (state === "cours" && up && atEdge(-1))) {
+      const dir = down ? 1 : up ? -1 : 0;
+      if (dir && voisin(dir) && atEdge(dir)) {
         e.preventDefault();
-        go(other());
+        go(voisin(dir));
       }
     });
 

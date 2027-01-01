@@ -78,6 +78,23 @@
         <ul class="infos" id="infos"></ul>
       </section>
     </div>
+    <a class="cue cue--bas" href="#edt" data-go="edt" id="vers-edt" hidden>
+      <span>Emploi du temps</span>
+      <svg class="ico" aria-hidden="true"><use href="#i-down"/></svg>
+    </a>
+  </section>
+
+  <!-- Écran 3 : l'emploi du temps de la semaine, affiché par le site de révision lui-même -->
+  <section class="screen screen--edt" id="edt" aria-label="Emploi du temps de la semaine" hidden>
+    <a class="cue cue--up" href="#cours" data-go="cours">
+      <svg class="ico" aria-hidden="true"><use href="#i-down"/></svg>
+      <span>Mes cours</span>
+    </a>
+    <p class="edt__aide" id="edt-aide" hidden>Pour voir l'emploi du temps : Extensions, Nouvel onglet, « Autoriser l'accès aux URL de fichier ».</p>
+    <div class="edt__cadre">
+      <iframe id="edt-site" title="Emploi du temps de la semaine" tabindex="-1"></iframe>
+      <a class="edt__ouvrir" id="edt-ouvrir" aria-label="Ouvrir l'emploi du temps dans le site"></a>
+    </div>
   </section>
 
   <!-- Le volet du portfolio, joué entre les deux écrans -->
