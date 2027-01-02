@@ -1,5 +1,5 @@
 // Recharge l'extension quand la version de son manifest.json change sur le disque.
-// Copie de ~/claude/tools/recharge-seule/recharge-seule.js, à charger en tête du service worker.
+// À charger en tête du service worker.
 // Helium ferme les onglets qui montrent une page de l'extension quand elle se recharge. Juste avant de recharger, on
 // note ces onglets (permission "storage") ; juste après, on les recrée en arrière-plan, à leur
 // place et dans leur groupe. Sans note (rechargement par l'ancien code), on les reprend dans

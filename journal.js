@@ -1,5 +1,4 @@
-// Journal commun des extensions, règle : ~/claude/point/consigne-journaux.md.
-// Copie de ~/.local/src/journaux/modules/journal.js (version 4) : corriger là-bas, puis recopier.
+// Journal de l'extension : une ligne par décision.
 //
 // Service worker : importScripts('journal.js') (ou import './journal.js' dans un module), puis
 //   journal.ouvrir('autoskip');                      note « demarrage », une fois par lancement du navigateur
